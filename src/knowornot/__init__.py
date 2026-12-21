@@ -521,11 +521,11 @@ class KnowOrNot:
         can_use_instructor: bool = False,
     ) -> None:
         """
-        Registers an OpenRouter client with the client registry. It does not replace an existing default client, because OpenRouter has no embeddings here and instructor support varies by model. If it is the first client registered, it becomes the default.
+        Registers an OpenRouter client with the client registry. It does not replace an existing default client, because OpenRouter has no embeddings here and structured output support varies by model. If it is the first client registered, it becomes the default.
 
         Deprecated: use ``add_litellm`` instead. This method will be removed in a future major version.
 
-        The user can only use this client for evaluations as instructor support is mixed for openrouter.
+        The user can only use this client for evaluations as structured output support varies between OpenRouter models.
 
         Args:
             openrouter_api_key (Optional[str]): The OpenRouter API key. If not provided, it will be taken from the environment variable OPENROUTER_API_KEY.
@@ -602,7 +602,7 @@ class KnowOrNot:
             default_embedding_model (str, optional): A litellm embedding model string.
                 Required only if you call ``get_embedding``.
             can_use_instructor (bool): Whether the model supports structured output
-                through instructor. Defaults to ``True``.
+                (litellm ``response_format``). Defaults to ``True``.
             extra_kwargs (Dict[str, Any], optional): Extra keyword arguments passed to
                 every litellm call.
             search (bool): Turn on the provider's native web search for plain prompts
@@ -697,7 +697,7 @@ class KnowOrNot:
             ValueError: If any of the provided source paths are not .txt files
             ValueError: If the provided fact_storage_dir is not a directory
             ValueError: If the provided filter_method is not one of ['keyword', 'semantic', 'both']
-            ValueError: If the alternative client provided, or default client cannot use instructor
+            ValueError: If the alternative client provided, or default client cannot generate structured output
             ValueError: If the question process is unable to create any diverse questions
             ValueError: If the intermediate_storage_path is provided but is not a .json file
 

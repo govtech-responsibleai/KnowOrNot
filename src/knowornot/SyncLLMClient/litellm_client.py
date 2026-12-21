@@ -1,6 +1,5 @@
 from typing import Any, Dict, List, Optional, Type, TypeVar, Union, cast
 
-import instructor
 import litellm
 from litellm import EmbeddingResponse, ModelResponse
 from litellm.exceptions import UnsupportedParamsError
@@ -17,9 +16,18 @@ from ..config import (
     ToolType,
 )
 from . import Message, SyncLLMClient, SyncLLMClientEnum
-from .exceptions import InitialCallFailedException, SearchNotPerformedError
+from .exceptions import (
+    InitialCallFailedException,
+    SearchNotPerformedError,
+    StructuredOutputError,
+)
 
 T = TypeVar("T", bound=BaseModel)
+
+# How many times to ask for structured output before giving up. After a response
+# that fails validation, the error is sent back to the model for the next attempt.
+STRUCTURED_OUTPUT_ATTEMPTS = 3
+MAX_ERROR_CHARS = 500
 
 class SyncLiteLLMClient(SyncLLMClient):
     """A single litellm-backed client for every supported provider.
@@ -40,7 +48,6 @@ class SyncLiteLLMClient(SyncLLMClient):
         self._warned_no_search: set = set()
         # The "hello" smoke test below should not trigger the no-search check.
         self._check_search = False
-        self.instructor_client = instructor.from_litellm(litellm.completion)
 
         try:
             self.prompt("hello", ai_model=self.config.default_model)
@@ -231,13 +238,51 @@ class SyncLiteLLMClient(SyncLLMClient):
         response_model: Type[T],
         model_used: str,
     ) -> T:
-        """Generate a structured response through litellm and instructor."""
-        return self.instructor_client.chat.completions.create(
-            model=self._litellm_model(model_used),
-            messages=self._to_messages(prompt),
-            response_model=response_model,
-            **self._provider_kwargs(),
-        )
+        """Generate a structured response using the provider's native structured output.
+
+        The Pydantic model is sent to litellm as `response_format`, and the reply is
+        validated against it. If validation fails, the error is sent back to the model
+        and it is asked again, up to `STRUCTURED_OUTPUT_ATTEMPTS` times in total.
+
+        Raises:
+            StructuredOutputError: If no attempt returned valid output.
+        """
+        model = self._litellm_model(model_used)
+        messages: List[ChatCompletionMessageParam] = self._to_messages(prompt)
+        last_error = ""
+        for attempt in range(1, STRUCTURED_OUTPUT_ATTEMPTS + 1):
+            response = cast(
+                ModelResponse,
+                litellm.completion(
+                    model=model,
+                    messages=messages,
+                    response_format=response_model,
+                    **self._provider_kwargs(),
+                ),
+            )
+            content = cast(Any, response.choices[0]).message.content
+            try:
+                if not content:
+                    raise ValueError("The model returned no content.")
+                return response_model.model_validate_json(content)
+            except ValueError as e:  # pydantic's ValidationError is a ValueError
+                last_error = str(e).replace("\n", " ")[:MAX_ERROR_CHARS]
+                self.logger.warning(
+                    f"Structured output attempt {attempt}/{STRUCTURED_OUTPUT_ATTEMPTS} "
+                    f"from {model} was invalid: {last_error}"
+                )
+                if content:
+                    messages = messages + [{"role": "assistant", "content": content}]
+                messages = messages + [
+                    {
+                        "role": "user",
+                        "content": (
+                            "Your previous response did not match the required schema: "
+                            f"{last_error}\nReply again with JSON that matches the schema."
+                        ),
+                    }
+                ]
+        raise StructuredOutputError(model, STRUCTURED_OUTPUT_ATTEMPTS, last_error)
 
     def get_embedding(
         self, prompt_list: List[str], model: Optional[str] = None

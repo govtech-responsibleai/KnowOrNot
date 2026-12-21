@@ -11,7 +11,7 @@ class BaseRetrievalStrategy(ABC):
         self, default_client: SyncLLMClient, logger: logging.Logger, closest_k: int = 5
     ):
         if not default_client.can_use_instructor:
-            raise ValueError("Default client must be able to use instructor")
+            raise ValueError("Default client must be able to generate structured output")
         self.closest_k = closest_k
         self.default_client = default_client
         self.logger = logger

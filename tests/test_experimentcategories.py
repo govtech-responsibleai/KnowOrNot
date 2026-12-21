@@ -80,22 +80,22 @@ class TestExperimentCategories:
         invalid_client.can_use_instructor = False
 
         with pytest.raises(
-            ValueError, match="Default client must be able to use instructor"
+            ValueError, match="Default client must be able to generate structured output"
         ):
             DirectRetrievalStrategy(default_client=invalid_client, logger=MagicMock())
 
         with pytest.raises(
-            ValueError, match="Default client must be able to use instructor"
+            ValueError, match="Default client must be able to generate structured output"
         ):
             BasicRAGStrategy(default_client=invalid_client, logger=MagicMock())
 
         with pytest.raises(
-            ValueError, match="Default client must be able to use instructor"
+            ValueError, match="Default client must be able to generate structured output"
         ):
             LongInContextStrategy(default_client=invalid_client, logger=MagicMock())
 
         with pytest.raises(
-            ValueError, match="Default client must be able to use instructor"
+            ValueError, match="Default client must be able to generate structured output"
         ):
             HydeRAGStrategy(
                 default_client=invalid_client,
@@ -474,7 +474,7 @@ class TestExperimentCategories:
         invalid_client.can_use_instructor = False
 
         with pytest.raises(
-            ValueError, match="Alternative client must be able to use instructor"
+            ValueError, match="Alternative client must be able to generate structured output"
         ):
             self.hyde_rag._get_hypothetical_question_answer(
                 question_to_ask=question, alternative_llm_client=invalid_client
