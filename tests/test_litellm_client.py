@@ -245,9 +245,34 @@ class TestKnowOrNotFacade:
         assert client.config.default_model == "ollama/llama3"
         assert kon.default_sync_client is client
 
-    def test_add_litellm_requires_model(self):
-        with pytest.raises(ValueError):
-            KnowOrNot().add_litellm(model="")
+    def test_add_litellm_requires_model(self, monkeypatch):
+        monkeypatch.delenv("LITELLM_DEFAULT_MODEL", raising=False)
+        with pytest.raises(EnvironmentError):
+            KnowOrNot().add_litellm()
+
+    def test_add_litellm_reads_gateway_settings_from_env(self, monkeypatch):
+        monkeypatch.setenv("LITELLM_DEFAULT_MODEL", "openai/my-model")
+        monkeypatch.setenv("LITELLM_API_KEY", "gw-key")
+        monkeypatch.setenv("LITELLM_API_BASE", "https://gateway.example.com/v1")
+        monkeypatch.setenv("LITELLM_DEFAULT_EMBEDDING_MODEL", "openai/my-embed")
+        kon = KnowOrNot()
+        with patch(
+            f"{MODULE}.litellm.completion", return_value=completion_response()
+        ) as mock:
+            kon.add_litellm()
+        kwargs = mock.call_args.kwargs
+        assert kwargs["model"] == "openai/my-model"
+        assert kwargs["api_key"] == "gw-key"
+        assert kwargs["api_base"] == "https://gateway.example.com/v1"
+        client = kon.get_client(SyncLLMClientEnum.LITELLM)
+        assert client.config.default_embedding_model == "openai/my-embed"
+
+    def test_add_litellm_arguments_override_env(self, monkeypatch):
+        monkeypatch.setenv("LITELLM_DEFAULT_MODEL", "openai/from-env")
+        kon = KnowOrNot()
+        with patch(f"{MODULE}.SyncLiteLLMClient.prompt", return_value="Hello"):
+            kon.add_litellm(model="openai/from-arg")
+        assert kon.get_client(SyncLLMClientEnum.LITELLM).config.default_model == "openai/from-arg"
 
     def test_add_gemini_is_deprecated_but_works(self):
         kon = KnowOrNot()

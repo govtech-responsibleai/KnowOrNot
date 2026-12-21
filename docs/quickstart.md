@@ -101,6 +101,19 @@ Choose one of the following options to add your preferred client:
     )
 ```
 
+To use your own OpenAI-compatible gateway, point `api_base` at it and prefix the model with `openai/`:
+
+```python
+    # Or set LITELLM_DEFAULT_MODEL, LITELLM_API_KEY, LITELLM_API_BASE and
+    # LITELLM_DEFAULT_EMBEDDING_MODEL in environment/dotenv and call kon.add_litellm()
+    kon.add_litellm(
+        model="openai/<model-name-on-your-gateway>",
+        api_base="https://your-gateway.example.com/v1",
+        api_key="...",
+        default_embedding_model="openai/<embedding-model>",
+    )
+```
+
 `add_openai`, `add_azure`, `add_gemini` and `add_openrouter` are deprecated in favour of `add_litellm` and will be removed in a future major version. The embedding model you configure is now the one that is used for every provider. If you cached embeddings made with a different model, regenerate them.
 
 For this guide, we'll assume you've added an OpenAI client, but the process is identical for others. The first client added becomes the default, used for operations unless a specific client is explicitly requested.

@@ -560,7 +560,7 @@ class KnowOrNot:
 
     def add_litellm(
         self,
-        model: str,
+        model: Optional[str] = None,
         api_key: Optional[str] = None,
         api_base: Optional[str] = None,
         api_version: Optional[str] = None,
@@ -575,11 +575,19 @@ class KnowOrNot:
         Only one client can be registered through this method at a time, as it is
         stored under ``SyncLLMClientEnum.LITELLM``; a second call replaces the first.
 
+        Any of ``model``, ``api_key``, ``api_base``, ``api_version`` and
+        ``default_embedding_model`` that is not provided falls back to the environment
+        variables ``LITELLM_DEFAULT_MODEL``, ``LITELLM_API_KEY``, ``LITELLM_API_BASE``,
+        ``LITELLM_API_VERSION`` and ``LITELLM_DEFAULT_EMBEDDING_MODEL``.
+
+        To use your own OpenAI-compatible gateway, set ``api_base`` to its URL and
+        prefix the model with ``openai/``, e.g. ``model="openai/my-model"``.
+
         Args:
-            model (str): A litellm model string, e.g. ``"anthropic/claude-sonnet-4-5"``
+            model (str, optional): A litellm model string, e.g. ``"anthropic/claude-sonnet-4-5"``
                 or ``"ollama/llama3"``. This is the default model.
             api_key (str, optional): The API key. Providers that need no key may omit it.
-            api_base (str, optional): A custom endpoint for the provider.
+            api_base (str, optional): A custom endpoint for the provider or gateway.
             api_version (str, optional): The API version, if the provider needs one.
             default_embedding_model (str, optional): A litellm embedding model string.
                 Required only if you call ``get_embedding``.
@@ -590,10 +598,19 @@ class KnowOrNot:
             make_default (bool): Whether to make this the default client. Defaults to ``True``.
 
         Raises:
-            ValueError: If ``model`` is empty.
+            EnvironmentError: If ``model`` is not provided and ``LITELLM_DEFAULT_MODEL`` is not set.
         """
+        model = model or os.environ.get("LITELLM_DEFAULT_MODEL")
         if not model:
-            raise ValueError("model is required for add_litellm")
+            raise EnvironmentError(
+                "LITELLM_DEFAULT_MODEL is not set and model is not provided"
+            )
+        api_key = api_key or os.environ.get("LITELLM_API_KEY")
+        api_base = api_base or os.environ.get("LITELLM_API_BASE")
+        api_version = api_version or os.environ.get("LITELLM_API_VERSION")
+        default_embedding_model = default_embedding_model or os.environ.get(
+            "LITELLM_DEFAULT_EMBEDDING_MODEL"
+        )
 
         config = LiteLLMConfig(
             logger=self.logger,
