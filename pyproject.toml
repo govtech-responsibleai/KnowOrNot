@@ -1,10 +1,10 @@
 [project]
 name = "knowornot"
-version = "0.1.1"
-description = "Add your description here"
+version = "1.1.0"
+description = "Framework for building evaluation data and pipelines that test whether LLMs abstain when a question is outside their knowledge base"
 readme = "README.md"
 authors = [
-    { name = "pradyuprasad", email = "pradyu.sp@gmail.com" }
+    { name = "GovTech AI Practice", email = "aipractice@tech.gov.sg" }
 ]
 requires-python = ">=3.10"
 dependencies = [
