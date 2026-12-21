@@ -1,6 +1,8 @@
 from typing import cast
 from unittest.mock import patch, MagicMock
 
+from openai import OpenAI
+
 from src.knowornot import KnowOrNot
 from src.knowornot.SyncLLMClient import SyncLLMClientEnum
 from src.knowornot.SyncLLMClient.azure_client import SyncAzureOpenAIClient
@@ -126,7 +128,7 @@ class TestKnowOrNotClientRegistration:
         azure_api_key = "api_key"
         azure_api_version = "2023-05-15"
 
-        mock_azure_client = MagicMock()
+        mock_azure_client = MagicMock(spec=OpenAI)
         mock_azure_openai.return_value = mock_azure_client
 
         know_or_not = KnowOrNot()
