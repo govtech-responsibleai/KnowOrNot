@@ -26,7 +26,7 @@ class SyncGeminiClient(SyncLLMClient):
     def __init__(self, config: GeminiConfig):
         super().__init__(config)
         self.config: GeminiConfig = config
-        self.client = genai.Client(api_key=config.api_key)
+        self.client = genai.Client(api_key=config.api_key, vertexai=False)
         self.logger = config.logger
 
         # Configure tools if provided
@@ -187,7 +187,9 @@ class SyncGeminiClient(SyncLLMClient):
                 model=model_to_use,
                 contents=prompt,
             )
-            embeddings.append(response.embeddings)
+            if not response.embeddings or response.embeddings[0].values is None:
+                raise ValueError(f"No embedding returned for prompt: {prompt!r}")
+            embeddings.append(list(response.embeddings[0].values))
 
         return embeddings
 
