@@ -17,3 +17,13 @@ class SearchNotPerformedError(Exception):
             "sign that a search ran. Check that your provider or gateway supports web "
             "search for this model."
         )
+
+
+class StructuredOutputError(Exception):
+    """Raised when a model never returns output that matches the requested schema."""
+
+    def __init__(self, model_name: str, attempts: int, last_error: str):
+        super().__init__(
+            f"Model {model_name} did not return valid structured output after "
+            f"{attempts} attempts. Last error: {last_error}"
+        )

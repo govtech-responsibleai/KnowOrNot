@@ -38,7 +38,7 @@ class SyncLLMClient(ABC):
     ) -> List[Message]:
         """
         Applies a template to user and system messages in the list.
-        This is used to generate a structured response from the LLM, if Instructor does not support the model provided.
+        This is used to generate a structured response from the LLM when the model has no native structured output.
 
         Args:
             prompt: The input prompt(s) to send to the chat model. It can be a single string or a list of
@@ -145,14 +145,14 @@ class SyncLLMClient(ABC):
         - T: An instance of the response model containing the structured response.
 
         Raises:
-        - ValueError: If the instructor mode is not enabled in the configuration, which is
-        required to generate structured responses.
+        - ValueError: If structured output is not enabled in the configuration
+        (`can_use_instructor`, a legacy name for this setting).
         """
 
         if not self.can_use_instructor:
             raise ValueError(
                 "This LLM client cannot generate structured responses. "
-                "Enable instructor mode in the configuration to use this feature."
+                "Set can_use_instructor=True in the configuration to use this feature."
             )
 
         model_to_use: str = ai_model or self.config.default_model

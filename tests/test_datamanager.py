@@ -204,7 +204,7 @@ class TestFactManager(unittest.TestCase):
         with self.assertRaises(ValueError) as context:
             self.fact_manager._parse_sources_to_atomic_facts(source_list=source_list)
 
-        self.assertIn("cannot use instructor", str(context.exception))
+        self.assertIn("cannot use structured output", str(context.exception))
 
     @patch(
         "builtins.open",

@@ -1,5 +1,5 @@
 import logging
-from typing import Any, List
+from typing import Any, List, Optional
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -18,8 +18,14 @@ from src.knowornot.config import (
     ToolType,
 )
 from src.knowornot.SyncLLMClient import SyncLLMClientEnum
-from src.knowornot.SyncLLMClient.exceptions import SearchNotPerformedError
-from src.knowornot.SyncLLMClient.litellm_client import SyncLiteLLMClient
+from src.knowornot.SyncLLMClient.exceptions import (
+    SearchNotPerformedError,
+    StructuredOutputError,
+)
+from src.knowornot.SyncLLMClient.litellm_client import (
+    STRUCTURED_OUTPUT_ATTEMPTS,
+    SyncLiteLLMClient,
+)
 
 MODULE = "src.knowornot.SyncLLMClient.litellm_client"
 LOGGER = logging.getLogger("test")
@@ -325,26 +331,104 @@ class TestSearchEvidence:
             KnowOrNot().add_litellm(model="ollama/llama3", search_required=True)
 
 
-class TestStructured:
-    def test_model_is_passed_per_call(self):
-        class Answer(BaseModel):
-            text: str
+class Answer(BaseModel):
+    text: str
+    score: int
 
+
+def structured_response(content: Optional[str]) -> MagicMock:
+    response = MagicMock()
+    response.choices = [MagicMock(message=MagicMock(content=content))]
+    return response
+
+
+GOOD = '{"text": "hi", "score": 3}'
+
+
+class TestStructured:
+    def test_native_response_format_and_model_are_sent(self):
         client = make_client(gemini_config())
-        client.instructor_client = MagicMock()
-        client._generate_structured_response("q", Answer, "gemini-2.5-pro")
-        kwargs = client.instructor_client.chat.completions.create.call_args.kwargs
+        with patch(
+            f"{MODULE}.litellm.completion", return_value=structured_response(GOOD)
+        ) as mock:
+            result = client._generate_structured_response("q", Answer, "gemini-2.5-pro")
+        assert result == Answer(text="hi", score=3)
+        kwargs = mock.call_args.kwargs
         assert kwargs["model"] == "gemini/gemini-2.5-pro"
-        assert kwargs["response_model"] is Answer
+        assert kwargs["response_format"] is Answer
+        assert "tools" not in kwargs and "tool_choice" not in kwargs
+        assert kwargs["api_key"] == "key"
 
     def test_gemini_client_accepts_non_default_model(self):
-        class Answer(BaseModel):
-            text: str
-
         client = make_client(gemini_config())
-        client.instructor_client = MagicMock()
-        # The old Gemini client raised ValueError for any model but the default
-        client.get_structured_response("q", Answer, ai_model="gemini-2.5-pro")
+        with patch(
+            f"{MODULE}.litellm.completion", return_value=structured_response(GOOD)
+        ):
+            # The old Gemini client raised ValueError for any model but the default
+            assert client.get_structured_response("q", Answer, ai_model="gemini-2.5-pro")
+
+    def test_retries_with_the_validation_error_then_succeeds(self):
+        client = make_client(gemini_config())
+        with patch(
+            f"{MODULE}.litellm.completion",
+            side_effect=[
+                structured_response('{"text": "hi", "score": "not a number"}'),
+                structured_response(GOOD),
+            ],
+        ) as mock:
+            result = client._generate_structured_response("q", Answer, "gemini-2.5-pro")
+        assert result.score == 3
+        assert mock.call_count == 2
+        second = mock.call_args_list[1].kwargs["messages"]
+        assert second[-2]["role"] == "assistant"
+        assert second[-1]["role"] == "user"
+        assert "did not match the required schema" in second[-1]["content"]
+
+    def test_invalid_json_is_retried(self):
+        client = make_client(gemini_config())
+        with patch(
+            f"{MODULE}.litellm.completion",
+            side_effect=[structured_response("not json at all"), structured_response(GOOD)],
+        ):
+            assert client._generate_structured_response("q", Answer, "m").text == "hi"
+
+    def test_empty_content_is_retried(self):
+        client = make_client(gemini_config())
+        with patch(
+            f"{MODULE}.litellm.completion",
+            side_effect=[structured_response(None), structured_response(GOOD)],
+        ) as mock:
+            client._generate_structured_response("q", Answer, "m")
+        # no empty assistant message is sent back
+        roles = [m["role"] for m in mock.call_args_list[1].kwargs["messages"]]
+        assert roles == ["user", "user"]
+
+    def test_gives_up_after_the_maximum_attempts(self):
+        client = make_client(gemini_config())
+        with patch(
+            f"{MODULE}.litellm.completion",
+            return_value=structured_response('{"text": "hi"}'),
+        ) as mock:
+            with pytest.raises(StructuredOutputError) as info:
+                client._generate_structured_response("q", Answer, "gemini-2.5-pro")
+        assert mock.call_count == STRUCTURED_OUTPUT_ATTEMPTS
+        assert "gemini/gemini-2.5-pro" in str(info.value)
+        assert "score" in str(info.value)
+
+    def test_provider_errors_are_not_swallowed(self):
+        client = make_client(gemini_config())
+        with patch(
+            f"{MODULE}.litellm.completion",
+            side_effect=UnsupportedParamsError(
+                message="no response_format", llm_provider="x", model="m"
+            ),
+        ):
+            with pytest.raises(UnsupportedParamsError):
+                client._generate_structured_response("q", Answer, "m")
+
+    def test_no_instructor_dependency(self):
+        assert not hasattr(make_client(gemini_config()), "instructor_client")
+        assert "instructor" not in open("pyproject.toml").read()
 
 
 class TestEmbedding:

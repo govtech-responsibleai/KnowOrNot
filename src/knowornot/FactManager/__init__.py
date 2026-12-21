@@ -98,7 +98,7 @@ class FactManager:
         - List[AtomicFactDocument]: A list of atomic facts generated from the source files.
 
         Raises:
-        - ValueError: If the destination is not a directory or if the LLM client cannot use instructor.
+        - ValueError: If the destination is not a directory or if the LLM client cannot generate structured output.
         """
         if destination_dir is not None and not destination_dir.is_dir():
             raise ValueError(f"Destination must be a directory. Got: {destination_dir}")
@@ -108,7 +108,7 @@ class FactManager:
 
         if not llm_client.can_use_instructor:
             raise ValueError(
-                f"{llm_client.enum_name} cannot use instructor. Use a LLM client that can use instructor"
+                f"{llm_client.enum_name} cannot use structured output. Use a LLM client that can generate structured output"
             )
 
         for source in source_list:
