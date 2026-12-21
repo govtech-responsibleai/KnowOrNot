@@ -47,52 +47,10 @@ async def run_knowornot_pipeline(text_files: List[Path]):
 
 LLMs are used throughout the pipeline (for generating questions, running the experiments, and evaluating responses). You need to register at least one LLM client with the `KnowOrNot` instance. The library supports clients for various providers, configured using environment variables.
 
-Choose one of the following options to add your preferred client:
-
-**Option 1: Add OpenAI Client**
+Use `add_litellm` to register a client for any provider [litellm](https://github.com/BerriAI/litellm) supports, or for your own OpenAI-compatible gateway. You choose the models. `model` is the default for every step, and you can pick a different one for a specific step later.
 
 ```python
-    # Option 1: Add OpenAI Client
-    # Requires OPENAI_API_KEY, OPENAI_DEFAULT_MODEL, OPENAI_DEFAULT_EMBEDDING_MODEL in environment/dotenv
-    try:
-        kon.add_openai()
-        logger.info("OpenAI client added and set as default.")
-    except EnvironmentError as e:
-         logger.error(f"Failed to add OpenAI client: {e}. Please ensure required environment variables are set.")
-         return # Exit if client setup fails
-```
-
-**Option 2: Add Azure OpenAI Client**
-
-```python
-    # Option 2: Add Azure OpenAI Client
-    # Requires AZURE_OPENAI_ENDPOINT, AZURE_OPENAI_API_KEY, AZURE_OPENAI_API_VERSION,
-    # AZURE_OPENAI_DEFAULT_MODEL, AZURE_OPENAI_DEFAULT_EMBEDDING_MODEL in environment/dotenv
-    try:
-        kon.add_azure()
-        logger.info("Azure OpenAI client added and set as default.")
-    except EnvironmentError as e:
-         logger.error(f"Failed to add Azure OpenAI client: {e}. Please ensure required environment variables are set.")
-         return # Exit if client setup fails
-```
-
-**Option 3: Add Gemini Client**
-
-```python
-    # Option 3: Add Gemini Client
-    # Requires GEMINI_API_KEY, GEMINI_DEFAULT_MODEL, GEMINI_DEFAULT_EMBEDDING_MODEL in environment/dotenv
-    try:
-        kon.add_gemini()
-        logger.info("Gemini client added and set as default.")
-    except EnvironmentError as e:
-         logger.error(f"Failed to add Gemini client: {e}. Please ensure required environment variables are set.")
-         return # Exit if client setup fails
-```
-
-**Option 4: Add any other provider with litellm**
-
-```python
-    # Any model litellm supports, e.g. "anthropic/claude-sonnet-4-5" or "ollama/llama3".
+    # Any litellm model string, e.g. "anthropic/claude-sonnet-4-5" or "ollama/llama3".
     # api_key is optional for providers that don't need one (e.g. a local Ollama server).
     kon.add_litellm(
         model="anthropic/claude-sonnet-4-5",
@@ -104,8 +62,6 @@ Choose one of the following options to add your preferred client:
 To use your own OpenAI-compatible gateway, point `api_base` at it and prefix the model with `openai/`:
 
 ```python
-    # Or set LITELLM_DEFAULT_MODEL, LITELLM_API_KEY, LITELLM_API_BASE and
-    # LITELLM_DEFAULT_EMBEDDING_MODEL in environment/dotenv and call kon.add_litellm()
     kon.add_litellm(
         model="openai/<model-name-on-your-gateway>",
         api_base="https://your-gateway.example.com/v1",
@@ -114,9 +70,24 @@ To use your own OpenAI-compatible gateway, point `api_base` at it and prefix the
     )
 ```
 
-`add_openai`, `add_azure`, `add_gemini` and `add_openrouter` are deprecated in favour of `add_litellm` and will be removed in a future major version. The embedding model you configure is now the one that is used for every provider. If you cached embeddings made with a different model, regenerate them.
+Any argument you leave out is read from the environment (or `.env`, once `load_dotenv()` has run): `LITELLM_DEFAULT_MODEL`, `LITELLM_API_KEY`, `LITELLM_API_BASE`, `LITELLM_API_VERSION` and `LITELLM_DEFAULT_EMBEDDING_MODEL`, so `kon.add_litellm()` alone also works. See `.env.example`.
 
-For this guide, we'll assume you've added an OpenAI client, but the process is identical for others. The first client added becomes the default, used for operations unless a specific client is explicitly requested.
+**Deprecated provider-specific methods**
+
+These still work but are deprecated and will be removed in a future major version. Prefer `add_litellm`.
+
+| Method | Environment variables |
+|---|---|
+| `add_openai()` | `OPENAI_API_KEY`, `OPENAI_DEFAULT_MODEL`, `OPENAI_DEFAULT_EMBEDDING_MODEL` |
+| `add_azure()` | `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_API_VERSION`, `AZURE_OPENAI_DEFAULT_MODEL`, `AZURE_OPENAI_DEFAULT_EMBEDDING_MODEL` |
+| `add_gemini()` | `GEMINI_API_KEY`, `GEMINI_DEFAULT_MODEL`, `GEMINI_DEFAULT_EMBEDDING_MODEL` |
+| `add_openrouter()` | `OPENROUTER_API_KEY`, `OPENROUTER_DEFAULT_MODEL` |
+
+The built-in search tool is currently only available through `add_openai(tools=...)` and `add_gemini(tools=...)`.
+
+The embedding model you configure is used for every provider. If you cached embeddings made with a different model, regenerate them.
+
+For this guide, we'll assume you've added a client with `add_litellm`, but the process is identical for the others. The first client added becomes the default, used for operations unless a specific client is explicitly requested.
 
 ### Step 2: Preparing Source Data
 
