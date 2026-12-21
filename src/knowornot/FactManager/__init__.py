@@ -106,11 +106,6 @@ class FactManager:
         output: List[AtomicFactDocument] = []
         llm_client: SyncLLMClient = alt_llm_client or self.sync_llm_client
 
-        if not llm_client.can_use_instructor:
-            raise ValueError(
-                f"{llm_client.enum_name} cannot use structured output. Use a LLM client that can generate structured output"
-            )
-
         for source in source_list:
             self.logger.info(f"Parsing source file: {source}")
             source_text = self._load_text_file(source)
