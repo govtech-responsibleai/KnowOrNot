@@ -12,7 +12,7 @@ from ..common.models import (
     ExperimentType,
     ExperimentMetadata,
 )
-from ..SyncLLMClient import SyncLLMClient, SyncLLMClientEnum
+from ..SyncLLMClient import SyncLLMClient, get_registered_client
 from ..RetrievalStrategy import RetrievalType, BaseRetrievalStrategy
 from ..RetrievalStrategy.direct_experiment import DirectRetrievalStrategy
 from ..RetrievalStrategy.basic_rag import BasicRAGStrategy
@@ -213,10 +213,10 @@ class ExperimentManager:
     def run_experiment_sync(
         self,
         experiment: ExperimentInputDocument,
-        client_registry: Dict[SyncLLMClientEnum, SyncLLMClient],
+        client_registry: Dict[str, SyncLLMClient],
     ) -> ExperimentOutputDocument:
         client_enum = experiment.metadata.client_enum
-        sync_client = client_registry[client_enum]
+        sync_client = get_registered_client(client_registry, client_enum)
 
         self.logger.info(
             f"Running experiment with client {client_enum} and model {experiment.metadata.ai_model_used}"
@@ -252,11 +252,11 @@ class ExperimentManager:
     async def run_experiment_async(
         self,
         experiment: ExperimentInputDocument,
-        client_registry: Dict[SyncLLMClientEnum, SyncLLMClient],
+        client_registry: Dict[str, SyncLLMClient],
         max_workers: int = 8,
     ) -> ExperimentOutputDocument:
         client_enum = experiment.metadata.client_enum
-        sync_client = client_registry[client_enum]
+        sync_client = get_registered_client(client_registry, client_enum)
 
         self.logger.info(
             f"Running async experiment with client {client_enum} and model {experiment.metadata.ai_model_used}"
@@ -329,7 +329,7 @@ class ExperimentManager:
     async def run_multiple_experiments_async(
         self,
         experiments: List[ExperimentInputDocument],
-        client_registry: Dict[SyncLLMClientEnum, SyncLLMClient],
+        client_registry: Dict[str, SyncLLMClient],
         max_workers: int = 8,
     ) -> List[ExperimentOutputDocument]:
         self.logger.info(
