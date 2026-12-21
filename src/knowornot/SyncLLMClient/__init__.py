@@ -21,6 +21,7 @@ class SyncLLMClientEnum(Enum):
     GEMINI = "GEMINI"
     OPENAI = "OPENAI"
     OPENROUTER = "OPENROUTER"
+    LITELLM = "LITELLM"
 
 
 class SyncLLMClient(ABC):

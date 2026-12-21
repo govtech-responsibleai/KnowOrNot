@@ -89,6 +89,20 @@ Choose one of the following options to add your preferred client:
          return # Exit if client setup fails
 ```
 
+**Option 4: Add any other provider with litellm**
+
+```python
+    # Any model litellm supports, e.g. "anthropic/claude-sonnet-4-5" or "ollama/llama3".
+    # api_key is optional for providers that don't need one (e.g. a local Ollama server).
+    kon.add_litellm(
+        model="anthropic/claude-sonnet-4-5",
+        api_key="...",
+        default_embedding_model="...",  # only needed if you use embeddings
+    )
+```
+
+`add_openai`, `add_azure`, `add_gemini` and `add_openrouter` are deprecated in favour of `add_litellm` and will be removed in a future major version. The embedding model you configure is now the one that is used for every provider. If you cached embeddings made with a different model, regenerate them.
+
 For this guide, we'll assume you've added an OpenAI client, but the process is identical for others. The first client added becomes the default, used for operations unless a specific client is explicitly requested.
 
 ### Step 2: Preparing Source Data

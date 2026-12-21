@@ -1,11 +1,10 @@
 from typing import cast
 from unittest.mock import patch, MagicMock
 
-from openai import OpenAI
-
 from src.knowornot import KnowOrNot
+from src.knowornot.config import AzureOpenAIConfig
 from src.knowornot.SyncLLMClient import SyncLLMClientEnum
-from src.knowornot.SyncLLMClient.azure_client import SyncAzureOpenAIClient
+from src.knowornot.SyncLLMClient.litellm_client import SyncLiteLLMClient
 
 
 class TestKnowOrNotClientRegistration:
@@ -32,9 +31,9 @@ class TestKnowOrNotClientRegistration:
         # Check that the client registry has the Azure client
         assert SyncLLMClientEnum.AZURE_OPENAI in know_or_not.client_registry
 
-        # Check that the client is an instance of SyncAzureOpenAIClient
+        # Check that the client is an instance of SyncLiteLLMClient
         client = know_or_not.client_registry[SyncLLMClientEnum.AZURE_OPENAI]
-        assert isinstance(client, SyncAzureOpenAIClient)
+        assert isinstance(client, SyncLiteLLMClient)
 
     @patch("src.knowornot.SyncLLMClient.SyncLLMClient.prompt")
     def test_azure_client_set_as_default(self, mock_prompt):
@@ -59,7 +58,7 @@ class TestKnowOrNotClientRegistration:
         assert (
             know_or_not.default_sync_client.enum_name == SyncLLMClientEnum.AZURE_OPENAI
         )
-        assert isinstance(know_or_not.default_sync_client, SyncAzureOpenAIClient)
+        assert isinstance(know_or_not.default_sync_client, SyncLiteLLMClient)
 
     @patch("src.knowornot.SyncLLMClient.SyncLLMClient.prompt")
     def test_get_client_returns_azure_client(self, mock_prompt):
@@ -80,12 +79,12 @@ class TestKnowOrNotClientRegistration:
         # Get client with no arguments should return default (Azure) client
         client = know_or_not.get_client()
         assert client.enum_name == SyncLLMClientEnum.AZURE_OPENAI
-        assert isinstance(client, SyncAzureOpenAIClient)
+        assert isinstance(client, SyncLiteLLMClient)
 
         # Get client with specific enum should return Azure client
         client = know_or_not.get_client(SyncLLMClientEnum.AZURE_OPENAI)
         assert client.enum_name == SyncLLMClientEnum.AZURE_OPENAI
-        assert isinstance(client, SyncAzureOpenAIClient)
+        assert isinstance(client, SyncLiteLLMClient)
 
     @patch("src.knowornot.SyncLLMClient.SyncLLMClient.prompt")
     def test_azure_client_configuration(self, mock_prompt):
@@ -109,41 +108,41 @@ class TestKnowOrNotClientRegistration:
 
         # Get the Azure client
         client = cast(
-            SyncAzureOpenAIClient,
+            SyncLiteLLMClient,
             know_or_not.get_client(SyncLLMClientEnum.AZURE_OPENAI),
         )
         # Check client configuration matches input parameters
+        assert isinstance(client.config, AzureOpenAIConfig)
         assert client.config.endpoint == azure_endpoint
         assert client.config.api_key == azure_api_key
         assert client.config.api_version == azure_api_version
 
-    @patch("src.knowornot.SyncLLMClient.SyncLLMClient.prompt")
-    @patch("src.knowornot.SyncLLMClient.azure_client.AzureOpenAI")
-    def test_azure_client_initialization(self, mock_azure_openai, mock_prompt):
-        """Test that the Azure client initializes the underlying API client correctly."""
-        # Mock the prompt call made during initialization
-        mock_prompt.return_value = "Hello"
-
+    def test_azure_client_litellm_call_arguments(self):
+        """Test that Azure settings are passed to litellm correctly."""
         azure_endpoint = "https://endpoint.com"
         azure_api_key = "api_key"
         azure_api_version = "2023-05-15"
 
-        mock_azure_client = MagicMock(spec=OpenAI)
-        mock_azure_openai.return_value = mock_azure_client
+        response = MagicMock()
+        response.choices = [MagicMock(message=MagicMock(content="Hello"))]
 
-        know_or_not = KnowOrNot()
+        with patch(
+            "src.knowornot.SyncLLMClient.litellm_client.litellm.completion",
+            return_value=response,
+        ) as mock_completion:
+            know_or_not = KnowOrNot()
+            know_or_not.add_azure(
+                azure_endpoint=azure_endpoint,
+                azure_api_key=azure_api_key,
+                azure_api_version=azure_api_version,
+                default_model="gpt-4",
+                default_embedding_model="text-embedding-3-large",
+            )
 
-        know_or_not.add_azure(
-            azure_endpoint=azure_endpoint,
-            azure_api_key=azure_api_key,
-            azure_api_version=azure_api_version,
-            default_model="gpt-4",
-            default_embedding_model="text-embedding-3-large",
-        )
-
-        # Check that AzureOpenAI was initialized with correct parameters
-        mock_azure_openai.assert_called_once_with(
-            api_key=azure_api_key,
-            azure_endpoint=azure_endpoint,
-            api_version=azure_api_version,
-        )
+        # The initial "hello" call goes to the azure deployment with azure settings
+        mock_completion.assert_called_once()
+        kwargs = mock_completion.call_args.kwargs
+        assert kwargs["model"] == "azure/gpt-4"
+        assert kwargs["api_key"] == azure_api_key
+        assert kwargs["api_base"] == azure_endpoint
+        assert kwargs["api_version"] == azure_api_version

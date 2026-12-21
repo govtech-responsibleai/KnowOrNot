@@ -30,7 +30,7 @@ cd knowornot
 uv pip install .
 ```
 
-4. Set up environment variables in a `.env` file, depending on the LLM provider of choice. The sample script `example/quickstart_pipeline.py` depends on OpenAI and would require OpenAI environment variables. Refer to `env.example` for an example.
+4. Set up environment variables in a `.env` file, depending on the LLM provider of choice. The sample script `example/quickstart_pipeline.py` depends on OpenAI and would require OpenAI environment variables. Refer to `.env.example` for an example.
 
 5. Run a sample evaluation pipeline.
 ```bash
@@ -52,6 +52,9 @@ Refer to [quickstart.md](docs/quickstart.md) for more information and [quickstar
 - **Gemini API**: use `add_gemini()` method
 - **Azure**: use `add_azure()` method
 - **OpenRouter**: use `add_openrouter()` method
+- **Any other provider** (Anthropic, Ollama, Bedrock, ...): use `add_litellm(model="provider/model", ...)`. All clients run on [litellm](https://github.com/BerriAI/litellm).
+
+> `add_openai`, `add_azure`, `add_gemini` and `add_openrouter` still work but are deprecated and will be removed in a future major version. Prefer `add_litellm`.
 
 ### Processing of LLM responses
 - **Asynchronous**: use `run_experiment_async`, `evaluate_experiment_async` method
