@@ -37,9 +37,6 @@ class HydeRAGStrategy(BaseRetrievalStrategy):
     ) -> HypotheticalAnswers:
         prompt_to_use = alterative_prompt or self.hypothetical_answer_prompt
 
-        if alternative_llm_client and not alternative_llm_client.can_use_instructor:
-            raise ValueError("Alternative client must be able to generate structured output")
-
         client = alternative_llm_client or self.default_client
 
         output = client.get_structured_response(

@@ -28,7 +28,6 @@ class TestExperimentCategories:
     def setup(self):
         # Create a mock LLM client
         self.mock_llm_client = MagicMock(spec=SyncLLMClient)
-        self.mock_llm_client.can_use_instructor = True
 
         # Initialize experiment classes
         self.direct_exp = DirectRetrievalStrategy(
@@ -73,35 +72,6 @@ class TestExperimentCategories:
 
         # Make sure the number of QA pairs matches the number of embeddings
         assert len(self.sample_qa_pairs) == self.sample_embeddings.shape[0]
-
-    # Test initialization with invalid client
-    def test_init_with_invalid_client(self):
-        invalid_client = MagicMock(spec=SyncLLMClient)
-        invalid_client.can_use_instructor = False
-
-        with pytest.raises(
-            ValueError, match="Default client must be able to generate structured output"
-        ):
-            DirectRetrievalStrategy(default_client=invalid_client, logger=MagicMock())
-
-        with pytest.raises(
-            ValueError, match="Default client must be able to generate structured output"
-        ):
-            BasicRAGStrategy(default_client=invalid_client, logger=MagicMock())
-
-        with pytest.raises(
-            ValueError, match="Default client must be able to generate structured output"
-        ):
-            LongInContextStrategy(default_client=invalid_client, logger=MagicMock())
-
-        with pytest.raises(
-            ValueError, match="Default client must be able to generate structured output"
-        ):
-            HydeRAGStrategy(
-                default_client=invalid_client,
-                hypothetical_answer_prompt="prompt",
-                logger=MagicMock(),
-            )
 
     # Test experiment type properties
     def test_experiment_types(self):
@@ -455,7 +425,6 @@ class TestExperimentCategories:
     def test_hyde_rag_with_alternative_client(self):
         question = self.sample_qa_pairs[0]
         alternative_client = MagicMock(spec=SyncLLMClient)
-        alternative_client.can_use_instructor = True
         mock_answers = HypotheticalAnswers(answers=["Alt Answer 1", "Alt Answer 2"])
         alternative_client.get_structured_response.return_value = mock_answers
 
@@ -467,18 +436,6 @@ class TestExperimentCategories:
         assert len(result.answers) == 2
         alternative_client.get_structured_response.assert_called_once()
         self.mock_llm_client.get_structured_response.assert_not_called()
-
-    def test_hyde_rag_with_alternative_client_invalid(self):
-        question = self.sample_qa_pairs[0]
-        invalid_client = MagicMock(spec=SyncLLMClient)
-        invalid_client.can_use_instructor = False
-
-        with pytest.raises(
-            ValueError, match="Alternative client must be able to generate structured output"
-        ):
-            self.hyde_rag._get_hypothetical_question_answer(
-                question_to_ask=question, alternative_llm_client=invalid_client
-            )
 
     # Test full pipeline for creating experiments
     def test_create_removal_experiments(self):

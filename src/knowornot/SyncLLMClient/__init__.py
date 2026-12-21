@@ -113,10 +113,6 @@ class SyncLLMClient(ABC):
 
         return self._prompt(prompt=prompt, ai_model=model_to_use)
 
-    @property
-    def can_use_instructor(self) -> bool:
-        return self.config.can_use_instructor
-
     @abstractmethod
     def _generate_structured_response(
         self,
@@ -145,15 +141,10 @@ class SyncLLMClient(ABC):
         - T: An instance of the response model containing the structured response.
 
         Raises:
-        - ValueError: If structured output is not enabled in the configuration
-        (`can_use_instructor`, a legacy name for this setting).
+        - StructuredOutputError: If the model never returns output that matches the
+        response model. A model that does not support structured output at all fails
+        here, or with the provider's own error.
         """
-
-        if not self.can_use_instructor:
-            raise ValueError(
-                "This LLM client cannot generate structured responses. "
-                "Set can_use_instructor=True in the configuration to use this feature."
-            )
 
         model_to_use: str = ai_model or self.config.default_model
 

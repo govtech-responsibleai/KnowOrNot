@@ -17,7 +17,6 @@ from src.knowornot import KnowOrNot
 class TestFactManager(unittest.TestCase):
     def setUp(self):
         self.mock_llm_client = MagicMock(spec=SyncLLMClient)
-        self.mock_llm_client.can_use_instructor = True
         self.default_prompt = "Test prompt"
 
         self.fact_manager = FactManager(
@@ -194,17 +193,6 @@ class TestFactManager(unittest.TestCase):
                 )
 
             self.assertIn("Destination must be a directory", str(context.exception))
-
-    def test_parse_sources_to_atomic_facts_llm_cant_use_instructor(self):
-        # Set LLM client to not support instructor
-        self.mock_llm_client.can_use_instructor = False
-
-        source_list = [Path("test.txt")]
-
-        with self.assertRaises(ValueError) as context:
-            self.fact_manager._parse_sources_to_atomic_facts(source_list=source_list)
-
-        self.assertIn("cannot use structured output", str(context.exception))
 
     @patch(
         "builtins.open",

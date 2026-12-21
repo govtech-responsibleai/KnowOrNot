@@ -469,6 +469,53 @@ class TestEmbedding:
                 client.get_embedding(["a", "b"])
 
 
+class TestNoCapabilityFlag:
+    def test_flag_is_gone_from_configs_and_clients(self):
+        import dataclasses
+
+        for cls in (LLMClientConfig, GeminiConfig, OpenAIConfig, AzureOpenAIConfig,
+                    OpenRouterConfig, LiteLLMConfig):
+            assert "can_use_instructor" not in {f.name for f in dataclasses.fields(cls)}
+        assert not hasattr(make_client(gemini_config()), "can_use_instructor")
+
+    def test_add_litellm_has_no_flag_argument(self):
+        import inspect
+
+        assert "can_use_instructor" not in inspect.signature(KnowOrNot.add_litellm).parameters
+
+    def test_add_openrouter_still_accepts_the_old_argument_with_a_warning(self):
+        kon = KnowOrNot()
+        with patch(f"{MODULE}.SyncLiteLLMClient.prompt", return_value="Hello"):
+            with pytest.warns(DeprecationWarning, match="can_use_instructor is ignored"):
+                kon.add_openrouter(
+                    openrouter_api_key="key",
+                    default_model="openai/gpt-4o",
+                    can_use_instructor=False,
+                )
+        assert SyncLLMClientEnum.OPENROUTER in kon.client_registry
+
+    def test_model_without_structured_output_fails_when_a_structured_step_runs(self):
+        client = make_client(
+            OpenRouterConfig(
+                logger=LOGGER, api_key="k", default_model="m", default_embedding_model=""
+            )
+        )
+        with patch(
+            f"{MODULE}.litellm.completion", return_value=structured_response("plain text")
+        ):
+            with pytest.raises(StructuredOutputError):
+                client.get_structured_response("q", Answer)
+
+    def test_model_without_structured_output_can_still_answer_plain_prompts(self):
+        client = make_client(
+            OpenRouterConfig(
+                logger=LOGGER, api_key="k", default_model="m", default_embedding_model=""
+            )
+        )
+        with patch(f"{MODULE}.litellm.completion", return_value=completion_response("ok")):
+            assert client.prompt("hi") == "ok"
+
+
 class TestKnowOrNotFacade:
     def test_add_litellm_registers_under_litellm_enum(self):
         kon = KnowOrNot()

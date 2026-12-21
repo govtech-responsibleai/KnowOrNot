@@ -518,19 +518,19 @@ class KnowOrNot:
         self,
         openrouter_api_key: Optional[str] = None,
         default_model: Optional[str] = None,
-        can_use_instructor: bool = False,
+        can_use_instructor: Optional[bool] = None,
     ) -> None:
         """
         Registers an OpenRouter client with the client registry. It does not replace an existing default client, because OpenRouter has no embeddings here and structured output support varies by model. If it is the first client registered, it becomes the default.
 
         Deprecated: use ``add_litellm`` instead. This method will be removed in a future major version.
 
-        The user can only use this client for evaluations as structured output support varies between OpenRouter models.
+        Structured output support varies between OpenRouter models. A model that does not support it fails with an error when a step that needs structured output runs, but it can still be used for plain prompts such as evaluation.
 
         Args:
             openrouter_api_key (Optional[str]): The OpenRouter API key. If not provided, it will be taken from the environment variable OPENROUTER_API_KEY.
             default_model (Optional[str]): The default model to use for evaluations. If not provided, it will be taken from the environment variable OPENROUTER_DEFAULT_MODEL.
-            can_use_instructor (bool): Whether to enable instructor support. Defaults to False because not every model supports instructor
+            can_use_instructor (Optional[bool]): Ignored. Kept so existing calls keep working; passing it emits a ``DeprecationWarning``. A model that cannot produce structured output fails with an error when a structured step runs.
         """
 
         if not openrouter_api_key:
@@ -552,9 +552,16 @@ class KnowOrNot:
             api_key=openrouter_api_key,
             default_model=default_model,
             logger=logger,
-            can_use_instructor=can_use_instructor,
             default_embedding_model="",
         )
+
+        if can_use_instructor is not None:
+            warnings.warn(
+                "can_use_instructor is ignored and will be removed. A model that cannot "
+                "produce structured output fails when a structured step runs.",
+                DeprecationWarning,
+                stacklevel=2,
+            )
 
         warnings.warn(
             "add_openrouter is deprecated and will be removed in a future major version. "
@@ -573,7 +580,6 @@ class KnowOrNot:
         api_base: Optional[str] = None,
         api_version: Optional[str] = None,
         default_embedding_model: Optional[str] = None,
-        can_use_instructor: bool = True,
         extra_kwargs: Optional[Dict[str, Any]] = None,
         search: bool = False,
         search_required: bool = False,
@@ -601,8 +607,6 @@ class KnowOrNot:
             api_version (str, optional): The API version, if the provider needs one.
             default_embedding_model (str, optional): A litellm embedding model string.
                 Required only if you call ``get_embedding``.
-            can_use_instructor (bool): Whether the model supports structured output
-                (litellm ``response_format``). Defaults to ``True``.
             extra_kwargs (Dict[str, Any], optional): Extra keyword arguments passed to
                 every litellm call.
             search (bool): Turn on the provider's native web search for plain prompts
@@ -639,7 +643,6 @@ class KnowOrNot:
             api_key=api_key or "",
             default_model=model,
             default_embedding_model=default_embedding_model or "",
-            can_use_instructor=can_use_instructor,
             api_base=api_base,
             api_version=api_version,
             extra_kwargs=extra_kwargs or {},
@@ -697,7 +700,7 @@ class KnowOrNot:
             ValueError: If any of the provided source paths are not .txt files
             ValueError: If the provided fact_storage_dir is not a directory
             ValueError: If the provided filter_method is not one of ['keyword', 'semantic', 'both']
-            ValueError: If the alternative client provided, or default client cannot generate structured output
+            ValueError: If the alternative client provided, or default client is unable to produce structured output (see ``StructuredOutputError``)
             ValueError: If the question process is unable to create any diverse questions
             ValueError: If the intermediate_storage_path is provided but is not a .json file
 

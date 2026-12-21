@@ -10,7 +10,6 @@ from src.knowornot.SyncLLMClient import SyncLLMClient, SyncLLMClientEnum, T, Mes
 
 # Define a dummy config class for testing
 class DummyLLMClientConfig(LLMClientConfig):
-    can_use_instructor: bool = False
     api_key: str = "dummy_api_key"  # Required for LLMClientConfig
     default_model: str = "gpt-4"
 
@@ -23,49 +22,7 @@ class WeatherResponse(BaseModel):
 class TestSyncLLMClient(unittest.TestCase):
     """Tests for the SyncLLMClient abstract base class."""
 
-    def test_get_structured_response_raises_value_error_when_instructor_disabled(self):
-        # Define a concrete class for testing (using Mock)
-        class MockSyncLLMClient(SyncLLMClient):
-            def _prompt(self, prompt: Union[str, List[Message]], ai_model: str) -> str:
-                return "Mock prompt response"
-
-            def _generate_structured_response(
-                self,
-                prompt: Union[str, List[Message]],
-                response_model: Type[T],
-                model_used: str,
-            ) -> T:
-                # Mock implementation - shouldn't be called in this test
-                raise NotImplementedError(
-                    "_generate_structured_response should not be called"
-                )
-
-            @property
-            def enum_name(self) -> SyncLLMClientEnum:
-                raise NotImplementedError()
-
-            def get_embedding(
-                self, prompt_list: List[str], model: Optional[str] = None
-            ) -> List[List[float]]:
-                raise NotImplementedError(
-                    "get_embedding method must be implemented in the child class"
-                )
-
-        config = DummyLLMClientConfig(
-            can_use_instructor=False,
-            api_key="dummy_api_key",
-            default_model="gpt-4",
-            default_embedding_model="text-embedding-3-large",
-            logger=MagicMock(),
-        )  # Instructor disabled
-        client = MockSyncLLMClient(config=config)
-
-        with self.assertRaisesRegex(
-            ValueError, "This LLM client cannot generate structured responses"
-        ):
-            client.get_structured_response("dummy prompt", WeatherResponse, "gpt-4")
-
-    def test_get_structured_response_calls_generate_structured_response_when_instructor_enabled(
+    def test_get_structured_response_calls_generate_structured_response(
         self,
     ):
         # Define a concrete class for testing (using Mock)
@@ -95,12 +52,11 @@ class TestSyncLLMClient(unittest.TestCase):
                 )
 
         config = DummyLLMClientConfig(
-            can_use_instructor=True,
             api_key="dummy_api_key",
             default_model="gpt-4",
             default_embedding_model="text-embedding-3-large",
             logger=MagicMock(),
-        )  # Instructor enabled
+        )
         client = MockSyncLLMClient(config=config)
 
         # Call the method with the additional ai_model parameter
@@ -146,12 +102,11 @@ class TestSyncLLMClient(unittest.TestCase):
                 )
 
         config = DummyLLMClientConfig(
-            can_use_instructor=True,
             api_key="dummy_api_key",
             default_model="gpt-4",
             default_embedding_model="text-embedding-3-large",
             logger=MagicMock(),
-        )  # Instructor enabled
+        )
         client = MockSyncLLMClient(config=config)
 
         with self.assertRaisesRegex(
@@ -178,7 +133,6 @@ class TestSyncLLMClient(unittest.TestCase):
                 raise NotImplementedError()
 
         config = DummyLLMClientConfig(
-            can_use_instructor=True,
             api_key="dummy_api_key",
             default_model="gpt-4",
             default_embedding_model="text-embedding-3-large",
@@ -207,7 +161,6 @@ class TestSyncLLMClient(unittest.TestCase):
                 return [[0.0] * 768 for _ in prompt_list]
 
         config = DummyLLMClientConfig(
-            can_use_instructor=True,
             api_key="dummy_api_key",
             default_model="gpt-4",
             default_embedding_model="text-embedding-3-large",
@@ -246,7 +199,6 @@ class TestSyncLLMClient(unittest.TestCase):
                 raise NotImplementedError()
 
         config = DummyLLMClientConfig(
-            can_use_instructor=True,
             api_key="dummy_api_key",
             default_model="gpt-4",
             default_embedding_model="text-embedding-3-large",

@@ -60,7 +60,6 @@ class LLMClientConfig(ABC):
     api_key: str
     default_model: str
     default_embedding_model: str
-    can_use_instructor: bool = False
     can_use_tools: bool = False
     tools: Optional[List[Tool]] = None
     search_required: bool = False
@@ -68,7 +67,6 @@ class LLMClientConfig(ABC):
 
 @dataclass
 class AzureOpenAIConfig(LLMClientConfig):
-    can_use_instructor: bool = True
     endpoint: str = ""
     api_version: str = ""
 
@@ -83,7 +81,6 @@ class AzureOpenAIConfig(LLMClientConfig):
 
 @dataclass
 class OpenAIConfig(LLMClientConfig):
-    can_use_instructor: bool = True
     can_use_tools: bool = True
     organization: Optional[str] = None
     project: Optional[str] = None
@@ -106,13 +103,11 @@ class OpenAIConfig(LLMClientConfig):
 
 @dataclass
 class OpenRouterConfig(LLMClientConfig):
-    can_use_instructor: bool = False  # technically can, please override this if your specific openrouter model can!
     default_embedding_model = ""  # no embedding support on openrouter
 
 
 @dataclass
 class GeminiConfig(LLMClientConfig):
-    can_use_instructor: bool = True
     can_use_tools: bool = True
 
     def __post_init__(self):
@@ -129,7 +124,6 @@ class LiteLLMConfig(LLMClientConfig):
     empty string for providers that do not need one.
     """
 
-    can_use_instructor: bool = True
     api_base: Optional[str] = None
     api_version: Optional[str] = None
     extra_kwargs: Dict[str, Any] = field(default_factory=dict)
