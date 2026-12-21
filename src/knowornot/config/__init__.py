@@ -103,6 +103,7 @@ class OpenAIConfig(LLMClientConfig):
             self.logger.info("Not using any project for OpenAI client")
 
 
+@dataclass
 class OpenRouterConfig(LLMClientConfig):
     can_use_instructor: bool = False  # technically can, please override this if your specific openrouter model can!
     default_embedding_model = ""  # no embedding support on openrouter
@@ -116,6 +117,21 @@ class GeminiConfig(LLMClientConfig):
     def __post_init__(self):
         if not self.api_key:
             raise ValueError("api_key is required for GeminiConfig")
+
+
+@dataclass
+class LiteLLMConfig(LLMClientConfig):
+    """Config for any provider supported by litellm.
+
+    `default_model` (and `default_embedding_model`) are litellm model strings,
+    e.g. "anthropic/claude-sonnet-4-5" or "ollama/llama3". `api_key` may be an
+    empty string for providers that do not need one.
+    """
+
+    can_use_instructor: bool = True
+    api_base: Optional[str] = None
+    api_version: Optional[str] = None
+    extra_kwargs: Dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass

@@ -3,9 +3,7 @@ from pathlib import Path
 from typing import Callable, Dict, List, Literal, Optional, Sequence, Union, Any
 import logging
 
-from .SyncLLMClient.openrouter_client import SyncOpenRouterClient
-
-from .SyncLLMClient.openai_client import SyncOpenAIClient
+import warnings
 
 from .QuestionExtractor.models import FilterMethod
 from .common.models import (
@@ -33,10 +31,10 @@ from .config import (
     GeminiConfig,
     Tool,
     OpenRouterConfig,
+    LiteLLMConfig,
 )
 from .SyncLLMClient import SyncLLMClient, SyncLLMClientEnum
-from .SyncLLMClient.azure_client import SyncAzureOpenAIClient
-from .SyncLLMClient.gemini_client import SyncGeminiClient
+from .SyncLLMClient.litellm_client import SyncLiteLLMClient
 from .FactManager import FactManager
 from .PromptManager import PromptManager
 from .ExperimentManager.models import ExperimentParams, ExperimentType
@@ -345,7 +343,13 @@ class KnowOrNot:
             logger=logger,
         )
 
-        azure_sync_client = SyncAzureOpenAIClient(config=azure_config)
+        warnings.warn(
+            "add_azure is deprecated and will be removed in a future major version. "
+            "Use add_litellm() instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        azure_sync_client = SyncLiteLLMClient(config=azure_config)
 
         self.register_client(client=azure_sync_client, make_default=True)
 
@@ -414,7 +418,13 @@ class KnowOrNot:
             tools=tool_objects,
         )
 
-        openai_sync_client = SyncOpenAIClient(config=config)
+        warnings.warn(
+            "add_openai is deprecated and will be removed in a future major version. "
+            "Use add_litellm() instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        openai_sync_client = SyncLiteLLMClient(config=config)
 
         self.register_client(client=openai_sync_client, make_default=True)
 
@@ -486,7 +496,13 @@ class KnowOrNot:
             tools=tool_objects,
         )
 
-        gemini_sync_client = SyncGeminiClient(config=gemini_config)
+        warnings.warn(
+            "add_gemini is deprecated and will be removed in a future major version. "
+            "Use add_litellm() instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        gemini_sync_client = SyncLiteLLMClient(config=gemini_config)
 
         self.register_client(client=gemini_sync_client, make_default=True)
 
@@ -499,7 +515,7 @@ class KnowOrNot:
         can_use_instructor: bool = False,
     ) -> None:
         """
-        Registers a SyncOpenRouterClient with the client registry. Unlike all other models it is not the default due to lack of support for embeddings, tools and mixed support for instructor
+        Registers an OpenRouter client with the client registry. Unlike all other models it is not the default due to lack of support for embeddings, tools and mixed support for instructor
 
         The user can only use this client for evaluations as instructor support is mixed for openrouter.
 
@@ -532,9 +548,84 @@ class KnowOrNot:
             default_embedding_model="",
         )
 
-        openrouter_sync_client = SyncOpenRouterClient(config=openrouter_config)
+        warnings.warn(
+            "add_openrouter is deprecated and will be removed in a future major version. "
+            "Use add_litellm() instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        openrouter_sync_client = SyncLiteLLMClient(config=openrouter_config)
 
         self.register_client(client=openrouter_sync_client, make_default=False)
+
+    def add_litellm(
+        self,
+        model: Optional[str] = None,
+        api_key: Optional[str] = None,
+        api_base: Optional[str] = None,
+        api_version: Optional[str] = None,
+        default_embedding_model: Optional[str] = None,
+        can_use_instructor: bool = True,
+        extra_kwargs: Optional[Dict[str, Any]] = None,
+        make_default: bool = True,
+    ) -> None:
+        """
+        Registers a litellm-backed client for any provider litellm supports.
+
+        Only one client can be registered through this method at a time, as it is
+        stored under ``SyncLLMClientEnum.LITELLM``; a second call replaces the first.
+
+        Any of ``model``, ``api_key``, ``api_base``, ``api_version`` and
+        ``default_embedding_model`` that is not provided falls back to the environment
+        variables ``LITELLM_DEFAULT_MODEL``, ``LITELLM_API_KEY``, ``LITELLM_API_BASE``,
+        ``LITELLM_API_VERSION`` and ``LITELLM_DEFAULT_EMBEDDING_MODEL``.
+
+        To use your own OpenAI-compatible gateway, set ``api_base`` to its URL and
+        prefix the model with ``openai/``, e.g. ``model="openai/my-model"``.
+
+        Args:
+            model (str, optional): A litellm model string, e.g. ``"anthropic/claude-sonnet-4-5"``
+                or ``"ollama/llama3"``. This is the default model.
+            api_key (str, optional): The API key. Providers that need no key may omit it.
+            api_base (str, optional): A custom endpoint for the provider or gateway.
+            api_version (str, optional): The API version, if the provider needs one.
+            default_embedding_model (str, optional): A litellm embedding model string.
+                Required only if you call ``get_embedding``.
+            can_use_instructor (bool): Whether the model supports structured output
+                through instructor. Defaults to ``True``.
+            extra_kwargs (Dict[str, Any], optional): Extra keyword arguments passed to
+                every litellm call.
+            make_default (bool): Whether to make this the default client. Defaults to ``True``.
+
+        Raises:
+            EnvironmentError: If ``model`` is not provided and ``LITELLM_DEFAULT_MODEL`` is not set.
+        """
+        model = model or os.environ.get("LITELLM_DEFAULT_MODEL")
+        if not model:
+            raise EnvironmentError(
+                "LITELLM_DEFAULT_MODEL is not set and model is not provided"
+            )
+        api_key = api_key or os.environ.get("LITELLM_API_KEY")
+        api_base = api_base or os.environ.get("LITELLM_API_BASE")
+        api_version = api_version or os.environ.get("LITELLM_API_VERSION")
+        default_embedding_model = default_embedding_model or os.environ.get(
+            "LITELLM_DEFAULT_EMBEDDING_MODEL"
+        )
+
+        config = LiteLLMConfig(
+            logger=self.logger,
+            api_key=api_key or "",
+            default_model=model,
+            default_embedding_model=default_embedding_model or "",
+            can_use_instructor=can_use_instructor,
+            api_base=api_base,
+            api_version=api_version,
+            extra_kwargs=extra_kwargs or {},
+        )
+
+        litellm_sync_client = SyncLiteLLMClient(config=config)
+
+        self.register_client(client=litellm_sync_client, make_default=make_default)
 
     def create_questions(
         self,

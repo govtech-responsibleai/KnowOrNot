@@ -30,7 +30,7 @@ cd knowornot
 uv pip install .
 ```
 
-4. Set up environment variables in a `.env` file, depending on the LLM provider of choice. The sample script `example/quickstart_pipeline.py` depends on OpenAI and would require OpenAI environment variables. Refer to `env.example` for an example.
+4. Set up environment variables in a `.env` file, depending on the LLM provider of choice. The sample script `example/quickstart_pipeline.py` depends on OpenAI and would require OpenAI environment variables. Refer to `.env.example` for the variables each option reads (`LITELLM_*` for any provider or gateway).
 
 5. Run a sample evaluation pipeline.
 ```bash
@@ -48,10 +48,9 @@ Refer to [quickstart.md](docs/quickstart.md) for more information and [quickstar
 ![Features](assets/images/features.png)
 
 ### LLM Provider
-- **OpenAI**: use `add_openai()` method
-- **Gemini API**: use `add_gemini()` method
-- **Azure**: use `add_azure()` method
-- **OpenRouter**: use `add_openrouter()` method
+Use `add_litellm(model=..., api_base=..., api_key=...)` to run on any provider supported by [litellm](https://github.com/BerriAI/litellm) (OpenAI, Gemini, Azure, Anthropic, Ollama, Bedrock, ...) or on your own OpenAI-compatible gateway. You choose the models.
+
+Deprecated, and will be removed in a future major version: `add_openai()`, `add_gemini()`, `add_azure()` and `add_openrouter()`. They still work, and the built-in search tool is currently only available through `add_openai` and `add_gemini`.
 
 ### Processing of LLM responses
 - **Asynchronous**: use `run_experiment_async`, `evaluate_experiment_async` method
