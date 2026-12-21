@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from typing import List
 from knowornot import KnowOrNot
@@ -18,8 +19,12 @@ def run_simple_direct_test(text_files: List[Path]):
     # Initialize KnowOrNot
     kon = KnowOrNot()
 
-    # Add OpenAI client
-    kon.add_openai()
+    # Add an OpenAI client through litellm. Change the models to the ones you want.
+    kon.add_litellm(
+        model="openai/gpt-4o-mini",
+        api_key=os.environ["OPENAI_API_KEY"],
+        default_embedding_model="openai/text-embedding-3-small",
+    )
 
     # Create a unique identifier for this knowledge base
     kb_identifier = "direct_test_kb"

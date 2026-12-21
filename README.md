@@ -11,18 +11,18 @@ KnowOrNot is an open-source framework that enables users to develop their own cu
 
 ## Installation
 
-1. Create and activate a virtual environment. Install uv.
-
-```bash
-python3 -m venv knowornot
-source knowornot/bin/activate
-pip install uv
-```
-
-2. Download the source code and enter the created source directory.
+1. Download the source code and enter the created source directory.
 ```bash
 git clone git@github.com:govtech-responsibleai/KnowOrNot.git
-cd knowornot
+cd KnowOrNot
+```
+
+2. Create and activate a virtual environment inside it. Install uv.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install uv
 ```
 
 3. Install the library
@@ -30,7 +30,7 @@ cd knowornot
 uv pip install .
 ```
 
-4. Set up environment variables in a `.env` file, depending on the LLM provider of choice. The sample script `example/quickstart_pipeline.py` depends on OpenAI and would require OpenAI environment variables. Refer to `.env.example` for the variables each option reads (`LITELLM_*` for any provider or gateway).
+4. Set up environment variables in a `.env` file, depending on the LLM provider of choice. The sample script `example/quickstart_pipeline.py` calls `add_litellm()`, so it reads `LITELLM_DEFAULT_MODEL`, `LITELLM_API_KEY` and `LITELLM_DEFAULT_EMBEDDING_MODEL` (plus `LITELLM_API_BASE` for your own gateway). Refer to `.env.example` for these and for the variables of the deprecated provider-specific methods. Any `LITELLM_*` variable you set applies to every `add_litellm()` call that doesn't pass that argument, so leave `LITELLM_API_BASE` unset when you call a provider directly.
 
 5. Run a sample evaluation pipeline.
 ```bash
@@ -50,11 +50,13 @@ Refer to [quickstart.md](docs/quickstart.md) for more information and [quickstar
 ### LLM Provider
 Use `add_litellm(model=..., api_base=..., api_key=...)` to run on any provider supported by [litellm](https://github.com/BerriAI/litellm) (OpenAI, Gemini, Azure, Anthropic, Ollama, Bedrock, ...) or on your own OpenAI-compatible gateway. You choose the models.
 
-Deprecated, and will be removed in a future major version: `add_openai()`, `add_gemini()`, `add_azure()` and `add_openrouter()`. They still work, and the built-in search tool is currently only available through `add_openai` and `add_gemini`.
+Deprecated, and will be removed in a future major version: `add_openai()`, `add_gemini()`, `add_azure()` and `add_openrouter()`. They still work.
+
+**Web search:** pass `search=True` to `add_litellm` to turn on the provider's native web search (litellm's `web_search_options`). It only works when litellm, the provider and your gateway all support it for the model, so check your provider's documentation. After each call the response is checked for evidence that a search ran, and a warning is logged if there is none. Add `search_required=True` to raise an error instead.
 
 ### Processing of LLM responses
 - **Asynchronous**: use `run_experiment_async`, `evaluate_experiment_async` method
-- **Synchronous**: use `run_experiment`, `evaluate_experiment` method
+- **Synchronous**: use `run_experiment_sync`, `evaluate_experiment` method
 
 ### Experiment Types
 - **Leave-one-out**: Remove a fact from the model's context and test if it can still answer correctly (measures memorization)

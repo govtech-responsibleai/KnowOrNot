@@ -17,15 +17,18 @@ async def run_knowornot_pipeline(text_files: List[Path]):
     kon = KnowOrNot()
     load_dotenv()  # Load environment variables (e.g., API keys)
 
-    # 2. Add an LLM client (using OpenAI - requires API key in environment variables)
-    # The library supports Azure, Gemini, and OpenRouter clients via similar add_* methods.
-    # Ensure OPENAI_API_KEY, OPENAI_DEFAULT_MODEL, and OPENAI_DEFAULT_EMBEDDING_MODEL are set in your environment or .env file.
+    # 2. Add an LLM client through litellm, which supports most providers and gateways.
+    # Set LITELLM_DEFAULT_MODEL, LITELLM_API_KEY and LITELLM_DEFAULT_EMBEDDING_MODEL in your
+    # environment or .env file, for example:
+    #   LITELLM_DEFAULT_MODEL=openai/gpt-4o-mini
+    #   LITELLM_DEFAULT_EMBEDDING_MODEL=openai/text-embedding-3-small
+    # For your own OpenAI-compatible gateway, also set LITELLM_API_BASE.
     try:
-        kon.add_openai()
-        kon.logger.info("OpenAI client added and set as default.")
+        kon.add_litellm()
+        kon.logger.info("LLM client added and set as default.")
     except EnvironmentError as e:
         kon.logger.error(
-            f"Failed to add OpenAI client: {e}. Please ensure required environment variables are set."
+            f"Failed to add LLM client: {e}. Please ensure required environment variables are set."
         )
         return  # Exit if client setup fails
 

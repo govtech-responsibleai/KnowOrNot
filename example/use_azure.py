@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from typing import List
 from knowornot import KnowOrNot
@@ -18,8 +19,15 @@ def run_simple_direct_test(text_files: List[Path]):
     # Initialize KnowOrNot
     kon = KnowOrNot()
 
-    # Add OpenAI client
-    kon.add_azure()
+    # Add an Azure OpenAI client through litellm. For Azure the model is
+    # "azure/<your deployment name>".
+    kon.add_litellm(
+        model=f"azure/{os.environ['AZURE_OPENAI_DEFAULT_MODEL']}",
+        api_key=os.environ["AZURE_OPENAI_API_KEY"],
+        api_base=os.environ["AZURE_OPENAI_ENDPOINT"],
+        api_version=os.environ["AZURE_OPENAI_API_VERSION"],
+        default_embedding_model=f"azure/{os.environ['AZURE_OPENAI_DEFAULT_EMBEDDING_MODEL']}",
+    )
 
     # Create a unique identifier for this knowledge base
     kb_identifier = "direct_test_kb"
