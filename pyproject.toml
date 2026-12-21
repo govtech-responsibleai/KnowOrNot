@@ -3,6 +3,8 @@ name = "knowornot"
 version = "1.1.0"
 description = "Framework for building evaluation data and pipelines that test whether LLMs abstain when a question is outside their knowledge base"
 readme = "README.md"
+license = "CC-BY-4.0"
+license-files = ["LICENSE"]
 authors = [
     { name = "GovTech AI Practice", email = "aipractice@tech.gov.sg" }
 ]
