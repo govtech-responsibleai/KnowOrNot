@@ -3,6 +3,7 @@ from typing import Any, Dict, List, Optional, Type, TypeVar, Union, cast
 import instructor
 import litellm
 from litellm import EmbeddingResponse, ModelResponse
+from litellm.exceptions import UnsupportedParamsError
 from openai.types.chat import ChatCompletionMessageParam
 from pydantic import BaseModel
 
@@ -16,13 +17,9 @@ from ..config import (
     ToolType,
 )
 from . import Message, SyncLLMClient, SyncLLMClientEnum
-from .exceptions import InitialCallFailedException
+from .exceptions import InitialCallFailedException, SearchNotPerformedError
 
 T = TypeVar("T", bound=BaseModel)
-
-# Models that perform web search natively when called through the OpenAI API.
-OPENAI_SEARCH_MODELS = ["gpt-4o-search-preview"]
-
 
 class SyncLiteLLMClient(SyncLLMClient):
     """A single litellm-backed client for every supported provider.
@@ -40,6 +37,9 @@ class SyncLiteLLMClient(SyncLLMClient):
 
         self._enum = self._enum_for(config)
         self._validate_tools()
+        self._warned_no_search: set = set()
+        # The "hello" smoke test below should not trigger the no-search check.
+        self._check_search = False
         self.instructor_client = instructor.from_litellm(litellm.completion)
 
         try:
@@ -49,6 +49,7 @@ class SyncLiteLLMClient(SyncLLMClient):
                 model_name=self.config.default_model, error_message=str(e)
             )
 
+        self._check_search = True
         self.logger.info(
             f"Using model: {self.config.default_model} as the default model"
         )
@@ -102,33 +103,68 @@ class SyncLiteLLMClient(SyncLLMClient):
         return kwargs
 
     def _validate_tools(self) -> None:
-        if not self.config.tools:
-            return
-        for tool in self.config.tools:
+        for tool in self.config.tools or []:
             if tool.type != ToolType.SEARCH:
                 raise ValueError(f"Tool type {tool.type} is not supported.")
-            if self._enum == SyncLLMClientEnum.GEMINI:
-                continue
-            if self._enum == SyncLLMClientEnum.OPENAI:
-                if self.config.default_model not in OPENAI_SEARCH_MODELS:
-                    raise ValueError(
-                        f"Search tool requires one of {OPENAI_SEARCH_MODELS} for OpenAI, "
-                        f"but the default model is {self.config.default_model}."
-                    )
-                continue
-            raise ValueError(
-                f"The search tool is not supported for {self._enum.value} clients."
-            )
+
+    @property
+    def _search_enabled(self) -> bool:
+        return any(t.type == ToolType.SEARCH for t in self.config.tools or [])
 
     def _tool_kwargs(self) -> Dict[str, Any]:
-        """Search tool arguments for plain (non-structured) prompts."""
-        if not self.config.tools:
+        """Search arguments for plain (non-structured) prompts.
+
+        litellm translates `web_search_options` for providers that support it.
+        Whether the provider or gateway honours it for a given model is checked
+        after the call, see `_check_search_happened`.
+        """
+        if not self._search_enabled:
             return {}
-        if self._enum == SyncLLMClientEnum.GEMINI:
-            return {"tools": [{"googleSearch": {}}]}
-        if self._enum == SyncLLMClientEnum.OPENAI:
-            return {"web_search_options": {}}
-        return {}
+        return {"web_search_options": {"search_context_size": "medium"}}
+
+    @staticmethod
+    def _search_happened(response: Any) -> bool:
+        """Whether the response shows evidence that a web search ran.
+
+        Looks for the signals seen from litellm: Gemini's `web_search_calls`,
+        a gateway's `tool_usage.web_search.num_requests`, and url_citation
+        annotations. The absence of all of them does not prove that no search
+        ran, only that none was reported.
+        """
+        message = response.choices[0].message
+        fields = getattr(message, "provider_specific_fields", None)
+        if isinstance(fields, dict) and fields.get("web_search_calls"):
+            return True
+        extra = getattr(response, "model_extra", None)
+        tool_usage = extra.get("tool_usage") if isinstance(extra, dict) else None
+        if isinstance(tool_usage, dict):
+            web = tool_usage.get("web_search")
+            if isinstance(web, dict) and (web.get("num_requests") or 0) > 0:
+                return True
+        annotations = getattr(message, "annotations", None)
+        if isinstance(annotations, list):
+            for a in annotations:
+                kind = a.get("type") if isinstance(a, dict) else getattr(a, "type", None)
+                if kind == "url_citation":
+                    return True
+        return False
+
+    def _check_search_happened(self, response: Any, model: str) -> None:
+        """Warn (or raise, in strict mode) if a search-enabled call shows no search."""
+        if not (self._search_enabled and self._check_search):
+            return
+        if self._search_happened(response):
+            return
+        if self.config.search_required:
+            raise SearchNotPerformedError(model)
+        if model not in self._warned_no_search:
+            self._warned_no_search.add(model)
+            self.logger.warning(
+                f"Search was requested for {model} but the response shows no sign "
+                "that a search ran. The model may have chosen not to search, or your "
+                "provider or gateway may not support web search for this model. "
+                "Check its documentation. This warning is shown once per model."
+            )
 
     # ------------------------------------------------------------------
     # SyncLLMClient interface
@@ -149,21 +185,39 @@ class SyncLiteLLMClient(SyncLLMClient):
                 messages.append({"role": "assistant", "content": m.content})
         return messages
 
+    def _completion(self, ai_model: str, prompt: Union[str, List[Message]]) -> ModelResponse:
+        """Call litellm, sending the search option if search is on.
+
+        litellm refuses `web_search_options` for some models even when the
+        provider or gateway accepts it (for example newer GPT models behind a
+        gateway). In that case the option is sent in `extra_body` instead and
+        `_check_search_happened` decides whether it did anything.
+        """
+        kwargs: Dict[str, Any] = {
+            "model": self._litellm_model(ai_model),
+            "messages": self._to_messages(prompt),
+            **self._provider_kwargs(),
+        }
+        search = self._tool_kwargs()
+        try:
+            return cast(ModelResponse, litellm.completion(**kwargs, **search))
+        except UnsupportedParamsError:
+            if not search:
+                raise
+            extra_body = {**kwargs.get("extra_body", {}), **search}
+            return cast(
+                ModelResponse,
+                litellm.completion(**{**kwargs, "extra_body": extra_body}),
+            )
+
     def _prompt(self, prompt: Union[str, List[Message]], ai_model: str) -> str:
         """Send a prompt through litellm and return the text of the response.
 
         Raises:
             ValueError: If the response does not contain any content.
         """
-        response = cast(
-            ModelResponse,
-            litellm.completion(
-                model=self._litellm_model(ai_model),
-                messages=self._to_messages(prompt),
-                **self._provider_kwargs(),
-                **self._tool_kwargs(),
-            ),
-        )
+        response = self._completion(ai_model, prompt)
+        self._check_search_happened(response, ai_model)
         output = cast(Any, response.choices[0]).message.content
         if not output:
             raise ValueError(

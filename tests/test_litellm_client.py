@@ -3,6 +3,7 @@ from typing import Any, List
 from unittest.mock import MagicMock, patch
 
 import pytest
+from litellm.exceptions import UnsupportedParamsError
 from pydantic import BaseModel, TypeAdapter
 
 from src.knowornot import KnowOrNot
@@ -17,6 +18,7 @@ from src.knowornot.config import (
     ToolType,
 )
 from src.knowornot.SyncLLMClient import SyncLLMClientEnum
+from src.knowornot.SyncLLMClient.exceptions import SearchNotPerformedError
 from src.knowornot.SyncLLMClient.litellm_client import SyncLiteLLMClient
 
 MODULE = "src.knowornot.SyncLLMClient.litellm_client"
@@ -145,35 +147,182 @@ class TestPrompt:
             with pytest.raises(ValueError):
                 client._prompt("hi", "gemini-2.5-flash")
 
-    def test_gemini_search_tool(self):
-        client = make_client(gemini_config(tools=[Tool(type=ToolType.SEARCH)]))
+    def test_search_off_sends_no_search_option(self):
+        client = make_client(gemini_config())
         with patch(
             f"{MODULE}.litellm.completion", return_value=completion_response()
         ) as mock:
             client._prompt("hi", "gemini-2.5-flash")
-        assert mock.call_args.kwargs["tools"] == [{"googleSearch": {}}]
+        assert "web_search_options" not in mock.call_args.kwargs
+        assert "tools" not in mock.call_args.kwargs
 
-    def test_openai_search_requires_search_model(self):
-        config = OpenAIConfig(
-            logger=LOGGER,
-            api_key="k",
-            default_model="gpt-4o",
-            default_embedding_model="e",
-            tools=[Tool(type=ToolType.SEARCH)],
-        )
-        with pytest.raises(ValueError):
-            make_client(config)
+    def test_search_on_sends_web_search_options_for_any_provider(self):
+        configs = [
+            gemini_config(tools=[Tool(type=ToolType.SEARCH)]),
+            OpenAIConfig(
+                logger=LOGGER,
+                api_key="k",
+                default_model="gpt-4o",  # no model whitelist any more
+                default_embedding_model="e",
+                tools=[Tool(type=ToolType.SEARCH)],
+            ),
+            OpenRouterConfig(
+                logger=LOGGER,
+                api_key="k",
+                default_model="m",
+                default_embedding_model="",
+                tools=[Tool(type=ToolType.SEARCH)],
+            ),
+        ]
+        for config in configs:
+            client = make_client(config)
+            with patch(
+                f"{MODULE}.litellm.completion", return_value=completion_response()
+            ) as mock:
+                client._prompt("hi", config.default_model)
+            assert "web_search_options" in mock.call_args.kwargs
 
-    def test_search_unsupported_on_openrouter(self):
-        config = OpenRouterConfig(
-            logger=LOGGER,
-            api_key="k",
-            default_model="m",
-            default_embedding_model="",
-            tools=[Tool(type=ToolType.SEARCH)],
+
+def searched_response(kind: str) -> MagicMock:
+    """A response carrying one of the signals seen from real providers."""
+    response = completion_response("answer")
+    message = response.choices[0].message
+    message.provider_specific_fields = {}
+    message.annotations = []
+    response.model_extra = {}
+    if kind == "gemini":
+        message.provider_specific_fields = {"web_search_calls": [{"query": "q"}]}
+    elif kind == "tool_usage":
+        response.model_extra = {"tool_usage": {"web_search": {"num_requests": 1}}}
+    elif kind == "annotation":
+        message.annotations = [{"type": "url_citation", "url": "https://x"}]
+    return response
+
+
+class TestSearchFallback:
+    def test_falls_back_to_extra_body_when_litellm_refuses_the_option(self):
+        client = make_client(
+            OpenAIConfig(
+                logger=LOGGER,
+                api_key="k",
+                default_model="gpt-5.5",
+                default_embedding_model="e",
+                tools=[Tool(type=ToolType.SEARCH)],
+            )
         )
+        calls = []
+
+        def fake_completion(**kwargs):
+            calls.append(kwargs)
+            if "web_search_options" in kwargs:
+                raise UnsupportedParamsError(
+                    message="web_search_options not supported",
+                    llm_provider="openai",
+                    model="gpt-5.5",
+                )
+            return searched_response("tool_usage")
+
+        with patch(f"{MODULE}.litellm.completion", side_effect=fake_completion):
+            assert client._prompt("hi", "gpt-5.5") == "answer"
+        assert len(calls) == 2
+        assert "web_search_options" not in calls[1]
+        assert "web_search_options" in calls[1]["extra_body"]
+
+    def test_unsupported_params_without_search_is_not_swallowed(self):
+        client = make_client(gemini_config())
+        with patch(
+            f"{MODULE}.litellm.completion",
+            side_effect=UnsupportedParamsError(
+                message="nope", llm_provider="gemini", model="m"
+            ),
+        ):
+            with pytest.raises(UnsupportedParamsError):
+                client._prompt("hi", "gemini-2.5-flash")
+
+
+class TestSearchEvidence:
+    @pytest.mark.parametrize("kind", ["gemini", "tool_usage", "annotation"])
+    def test_each_signal_counts_as_a_search(self, kind):
+        assert SyncLiteLLMClient._search_happened(searched_response(kind))
+
+    def test_no_signal_is_not_a_search(self):
+        assert not SyncLiteLLMClient._search_happened(searched_response("none"))
+
+    def test_zero_requests_is_not_a_search(self):
+        response = searched_response("none")
+        response.model_extra = {"tool_usage": {"web_search": {"num_requests": 0}}}
+        assert not SyncLiteLLMClient._search_happened(response)
+
+    def test_warns_once_per_model_when_no_search_evidence(self, caplog):
+        client = make_client(gemini_config(tools=[Tool(type=ToolType.SEARCH)]))
+        client.logger = logging.getLogger("test.search")
+        with patch(
+            f"{MODULE}.litellm.completion", return_value=searched_response("none")
+        ):
+            with caplog.at_level(logging.WARNING, logger="test.search"):
+                client._prompt("hi", "gemini-2.5-flash")
+                client._prompt("hi again", "gemini-2.5-flash")
+        warnings_logged = [r for r in caplog.records if "no sign" in r.getMessage()]
+        assert len(warnings_logged) == 1
+        assert "gemini-2.5-flash" in warnings_logged[0].getMessage()
+
+    def test_no_warning_when_search_ran(self, caplog):
+        client = make_client(gemini_config(tools=[Tool(type=ToolType.SEARCH)]))
+        client.logger = logging.getLogger("test.search")
+        with patch(
+            f"{MODULE}.litellm.completion", return_value=searched_response("gemini")
+        ):
+            with caplog.at_level(logging.WARNING, logger="test.search"):
+                client._prompt("hi", "gemini-2.5-flash")
+        assert not [r for r in caplog.records if "no sign" in r.getMessage()]
+
+    def test_strict_mode_raises_without_evidence(self):
+        client = make_client(
+            gemini_config(tools=[Tool(type=ToolType.SEARCH)], search_required=True)
+        )
+        with patch(
+            f"{MODULE}.litellm.completion", return_value=searched_response("none")
+        ):
+            with pytest.raises(SearchNotPerformedError):
+                client._prompt("hi", "gemini-2.5-flash")
+
+    def test_strict_mode_allows_responses_with_evidence(self):
+        client = make_client(
+            gemini_config(tools=[Tool(type=ToolType.SEARCH)], search_required=True)
+        )
+        with patch(
+            f"{MODULE}.litellm.completion", return_value=searched_response("gemini")
+        ):
+            assert client._prompt("hi", "gemini-2.5-flash") == "answer"
+
+    def test_no_check_when_search_is_off(self, caplog):
+        client = make_client(gemini_config())
+        client.logger = logging.getLogger("test.search")
+        with patch(
+            f"{MODULE}.litellm.completion", return_value=searched_response("none")
+        ):
+            with caplog.at_level(logging.WARNING, logger="test.search"):
+                client._prompt("hi", "gemini-2.5-flash")
+        assert not caplog.records
+
+    def test_smoke_test_does_not_trigger_the_check(self):
+        config = gemini_config(tools=[Tool(type=ToolType.SEARCH)], search_required=True)
+        with patch(
+            f"{MODULE}.litellm.completion", return_value=searched_response("none")
+        ):
+            SyncLiteLLMClient(config)  # strict mode, but the "hello" call is not checked
+
+    def test_add_litellm_search_flags(self):
+        kon = KnowOrNot()
+        with patch(f"{MODULE}.SyncLiteLLMClient.prompt", return_value="Hello"):
+            kon.add_litellm(model="gemini/gemini-2.5-flash", search=True, search_required=True)
+        config = kon.get_client(SyncLLMClientEnum.LITELLM).config
+        assert config.search_required is True
+        assert [t.type for t in config.tools or []] == [ToolType.SEARCH]
+
+    def test_add_litellm_search_required_needs_search(self):
         with pytest.raises(ValueError):
-            make_client(config)
+            KnowOrNot().add_litellm(model="ollama/llama3", search_required=True)
 
 
 class TestStructured:
