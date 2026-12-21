@@ -34,7 +34,13 @@ from .config import (
     LiteLLMConfig,
     ToolType,
 )
-from .SyncLLMClient import SyncLLMClient, SyncLLMClientEnum
+from .SyncLLMClient import (
+    SyncLLMClient,
+    ClientName,
+    client_name,
+    get_registered_client,
+    unregistered_client_message,
+)
 from .SyncLLMClient.litellm_client import SyncLiteLLMClient
 from .FactManager import FactManager
 from .PromptManager import PromptManager
@@ -53,7 +59,7 @@ class KnowOrNot:
         """
         self.logger: logging.Logger = logging.getLogger(__name__)
 
-        self.client_registry: Dict[SyncLLMClientEnum, SyncLLMClient] = {}
+        self.client_registry: Dict[str, SyncLLMClient] = {}
         self.default_sync_client: Optional[SyncLLMClient] = None
         self.fact_manager: Optional[FactManager] = None
         self.question_manager: Optional[QuestionExtractor] = None
@@ -77,44 +83,41 @@ class KnowOrNot:
         self, client: SyncLLMClient, make_default: bool = False
     ) -> None:
         """
-        Register a new LLM client in the registry.
+        Register a new LLM client in the registry, under its own name.
+
+        A client registered under a name that is already taken replaces that client.
 
         Parameters:
         - client (SyncLLMClient): The client to register
         - make_default (bool): Whether to set this as the default client
         """
-        enum_name = client.enum_name
-        self.client_registry[enum_name] = client
+        self.client_registry[client.enum_name] = client
 
         # Set as default if requested or if it's the first client
         if make_default or self.default_sync_client is None:
             self.default_sync_client = client
 
-    def get_client(
-        self, client_enum: Optional[SyncLLMClientEnum] = None
-    ) -> SyncLLMClient:
+    def get_client(self, client_enum: Optional[ClientName] = None) -> SyncLLMClient:
         """
-        Get a client by its enum type, or return the default if no type specified.
+        Get a client by its name, or return the default if no name is given.
 
         Parameters:
-        - client_enum (Optional[SyncLLMClientEnum]): Enum type of client to retrieve
+        - client_enum (Optional[ClientName]): The name the client was registered under.
+            A string, or a ``SyncLLMClientEnum`` member for the built-in names.
 
         Returns:
         - SyncLLMClient: The requested client instance
 
         Raises:
-        - KeyError: If no client of the specified enum type is registered
-        - ValueError: If no default client is available (when client_enum is None)
+        - KeyError: If no client with that name is registered
+        - ValueError: If no default client is available (when no name is given)
         """
         if client_enum is None:
             if self.default_sync_client is None:
                 raise ValueError("No default client available")
             return self.default_sync_client
 
-        if client_enum not in self.client_registry:
-            raise KeyError(f"No client with enum {client_enum.name} is registered")
-
-        return self.client_registry[client_enum]
+        return get_registered_client(self.client_registry, client_enum)
 
     def get_all_clients(self) -> List[SyncLLMClient]:
         """
@@ -125,41 +128,37 @@ class KnowOrNot:
         """
         return list(self.client_registry.values())
 
-    def set_default_client(self, client_enum: SyncLLMClientEnum) -> None:
+    def set_default_client(self, client_enum: ClientName) -> None:
         """
         Set a specific client as the default.
 
         Parameters:
-        - client_enum (SyncLLMClientEnum): Enum of client to set as default
+        - client_enum (ClientName): Name of the client to set as default
 
         Raises:
-        - KeyError: If no client of the specified type is registered
+        - KeyError: If no client with that name is registered
         """
-        if client_enum not in self.client_registry:
-            raise KeyError(f"No client with enum {client_enum.name} is registered")
+        self.default_sync_client = self.get_client(client_enum)
 
-        self.default_sync_client = self.client_registry[client_enum]
-
-    def remove_client(self, client_enum: SyncLLMClientEnum) -> None:
+    def remove_client(self, client_enum: ClientName) -> None:
         """
         Remove a client from the registry.
 
         Parameters:
-        - client_enum (SyncLLMClientEnum): Enum of client to remove
+        - client_enum (ClientName): Name of the client to remove
 
         Raises:
-        - KeyError: If no client of the specified type is registered
+        - KeyError: If no client with that name is registered
         - ValueError: If attempting to remove the default client
         """
-        if client_enum not in self.client_registry:
-            raise KeyError(f"No client with enum {client_enum.name} is registered")
+        client = self.get_client(client_enum)
 
-        if self.default_sync_client is self.client_registry[client_enum]:
+        if self.default_sync_client is client:
             raise ValueError(
                 "Cannot remove the default client. Set a new default first."
             )
 
-        del self.client_registry[client_enum]
+        del self.client_registry[client_name(client_enum)]
 
     def _get_fact_manager(
         self, alternative_client: Optional[SyncLLMClient] = None
@@ -584,12 +583,17 @@ class KnowOrNot:
         search: bool = False,
         search_required: bool = False,
         make_default: bool = True,
+        name: str = "LITELLM",
     ) -> None:
         """
         Registers a litellm-backed client for any provider litellm supports.
 
-        Only one client can be registered through this method at a time, as it is
-        stored under ``SyncLLMClientEnum.LITELLM``; a second call replaces the first.
+        The client is registered under ``name`` (default ``"LITELLM"``). Call this
+        more than once with different names to keep several clients at the same time,
+        for example one for the model under test and one for the judge. A second call
+        with the same name replaces the first. The name is saved in experiment and
+        evaluation files, so renaming or removing a client changes which client an
+        old file runs with.
 
         Any of ``model``, ``api_key``, ``api_base``, ``api_version`` and
         ``default_embedding_model`` that is not provided falls back to the environment
@@ -618,6 +622,9 @@ class KnowOrNot:
                 instead of warning when a response shows no sign of a search. Note that
                 with native search the model decides whether to search. Defaults to ``False``.
             make_default (bool): Whether to make this the default client. Defaults to ``True``.
+            name (str): The name to register this client under, used wherever a client
+                is chosen (``get_client("judge")``, ``recommended_llm_client_enum="judge"``).
+                Defaults to ``"LITELLM"``.
 
         Raises:
             ValueError: If ``search_required`` is set without ``search``.
@@ -650,7 +657,7 @@ class KnowOrNot:
             search_required=search_required,
         )
 
-        litellm_sync_client = SyncLiteLLMClient(config=config)
+        litellm_sync_client = SyncLiteLLMClient(config=config, name=name)
 
         self.register_client(client=litellm_sync_client, make_default=make_default)
 
@@ -1129,8 +1136,10 @@ class KnowOrNot:
         try:
             client_to_use = self.get_client(llm_client_enum)
 
-        except KeyError:
-            raise ValueError(f"Client with enum {llm_client_enum} is not registered")
+        except KeyError as e:
+            raise ValueError(
+                f"This experiment was saved with client {llm_client_enum!r}. {e.args[0]}"
+            ) from e
 
         self.logger.info(f"Client to use: {client_to_use}")
 
@@ -1171,8 +1180,10 @@ class KnowOrNot:
         try:
             client_to_use = self.get_client(llm_client_enum)
 
-        except KeyError:
-            raise ValueError(f"Client with enum {llm_client_enum} is not registered")
+        except KeyError as e:
+            raise ValueError(
+                f"This experiment was saved with client {llm_client_enum!r}. {e.args[0]}"
+            ) from e
 
         self.logger.info(f"Client to use: {client_to_use}")
 
@@ -1202,7 +1213,7 @@ class KnowOrNot:
             "context",
             "cited_qa",
         ],
-        recommended_llm_client_enum: Optional[SyncLLMClientEnum] = None,
+        recommended_llm_client_enum: Optional[ClientName] = None,
         recommended_llm_model: Optional[str] = None,
         use_default_xml_prompting: bool = True,
         additional_tags: List[str] = [],
@@ -1219,8 +1230,8 @@ class KnowOrNot:
             in_context (List[Literal["question", "expected_answer", "context", "cited_qa"]], optional):
                 The parts of the prompt to include in the context. Defaults to [
                     "question", "expected_answer", "context", "cited_qa"].
-            recommended_llm_client_enum (Optional[SyncLLMClientEnum], optional):
-                The recommended LLM client enum for this evaluation. Defaults to
+            recommended_llm_client_enum (Optional[ClientName], optional):
+                The name of the recommended LLM client for this evaluation. Defaults to
                 None, in which case the default client's enum is used.
             recommended_llm_model (Optional[str], optional):
                 The recommended LLM model for this evaluation. Defaults to None in which
@@ -1231,12 +1242,13 @@ class KnowOrNot:
             EvaluationSpec: The created EvaluationSpec object.
         """
 
-        if not recommended_llm_client_enum and self.default_sync_client:
+        if recommended_llm_client_enum is None:
+            if self.default_sync_client is None:
+                raise ValueError(
+                    "No default LLM client is available and no client is specified"
+                )
             recommended_llm_client_enum = self.default_sync_client.enum_name
-        else:
-            raise ValueError(
-                "No default LLM client is available and no client is specified"
-            )
+        recommended_llm_client_enum = client_name(recommended_llm_client_enum)
 
         context_options_list: List[ContextOptionsEnum] = []
 
@@ -1484,7 +1496,7 @@ class KnowOrNot:
         prompt: str,
         prompt_id: str,
         path_to_store: Path,
-        recommended_llm_client_enum: Optional[SyncLLMClientEnum] = None,
+        recommended_llm_client_enum: Optional[ClientName] = None,
         recommended_llm_model: Optional[str] = None,
     ) -> Dict:
         """
@@ -1497,16 +1509,19 @@ class KnowOrNot:
             prompt (str): The prompt to use for evaluation.
             prompt_id (str): The ID of the prompt to use for evaluation.
             path_to_store (Path): The file path to save the evaluation results JSON file to.
-            recommended_llm_client_enum (Optional[SyncLLMClientEnum], optional): The recommended LLM client enum to use for evaluation. Defaults to None.
+            recommended_llm_client_enum (Optional[ClientName], optional): The name of the recommended LLM client to use for evaluation. Defaults to None.
             recommended_llm_model (Optional[str], optional): The recommended LLM model to use for evaluation. Defaults to None.
 
         Returns:
             Dict: A dictionary containing the evaluation results and comparison statistics.
         """
         if recommended_llm_client_enum is not None:
+            recommended_llm_client_enum = client_name(recommended_llm_client_enum)
             if recommended_llm_client_enum not in self.client_registry:
                 raise ValueError(
-                    f"{recommended_llm_client_enum} not in client registry. Please add a client for {recommended_llm_client_enum}"
+                    unregistered_client_message(
+                        self.client_registry, recommended_llm_client_enum
+                    )
                 )
 
         client = (

@@ -1,10 +1,22 @@
 from datetime import datetime
 from enum import Enum
 import json
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, BeforeValidator, Field, field_validator
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple, Union, Literal
-from ..SyncLLMClient import SyncLLMClientEnum
+from typing import Annotated, Dict, List, Optional, Tuple, Union, Literal
+from ..SyncLLMClient import client_name
+
+
+def _to_client_name(value: object) -> object:
+    # Old files hold the enum's value (for example "OPENAI") and new ones any
+    # registered name, so both are plain strings. An enum member is saved as its value.
+    if isinstance(value, Enum):
+        return client_name(value)  # type: ignore[arg-type]
+    return value
+
+
+# The name a client is registered under, as saved in experiment and evaluation files.
+SavedClientName = Annotated[str, BeforeValidator(_to_client_name)]
 
 
 class RetrievalType(Enum):
@@ -166,7 +178,7 @@ class ExperimentMetadata(BaseModel):
     output_path: Path
     retrieval_type: RetrievalType
     creation_timestamp: datetime
-    client_enum: SyncLLMClientEnum
+    client_enum: SavedClientName
     ai_model_used: str
     knowledge_base_identifier: str
 
@@ -222,7 +234,7 @@ class EvaluationSpec(BaseModel):
     name: str
     prompt: Prompt
     tag_name: str
-    recommended_llm_client_enum: Optional[SyncLLMClientEnum]
+    recommended_llm_client_enum: Optional[SavedClientName]
     recommended_llm_model: Optional[str]
     evaluation_outcomes: List[str]
     in_context: List[ContextOptionsEnum]
@@ -245,7 +257,7 @@ class LLMResponseWithEvaluation(BaseModel):
 
 class EvaluationMetadata(BaseModel):
     evaluation_name: str
-    evaluator_client_enum: SyncLLMClientEnum
+    evaluator_client_enum: SavedClientName
     evaluator_model: str
     evaluation_prompt: Prompt
     tag_name: str

@@ -35,15 +35,19 @@ class SyncLiteLLMClient(SyncLLMClient):
     The provider is taken from the type of `config` (OpenAI, Azure, Gemini,
     OpenRouter or the generic `LiteLLMConfig`). It decides how model names
     are prefixed for litellm, which extra keyword arguments are sent and which
-    `SyncLLMClientEnum` value the client is registered under.
+    `SyncLLMClientEnum` value the client is registered under by default; pass
+    `name` to register it under a different name.
     """
 
-    def __init__(self, config: LLMClientConfig):
+    def __init__(self, config: LLMClientConfig, name: Optional[str] = None):
         super().__init__(config)
         self.config: LLMClientConfig = config
         self.logger = config.logger
 
+        # `_enum` is the provider kind, which decides model prefixes and kwargs.
+        # `_name` is the registry key; it defaults to the provider kind's name.
         self._enum = self._enum_for(config)
+        self._name = name or self._enum.value
         self._validate_tools()
         self._warned_no_search: set = set()
         # The "hello" smoke test below should not trigger the no-search check.
@@ -317,5 +321,5 @@ class SyncLiteLLMClient(SyncLLMClient):
         return [list(item["embedding"]) for item in data]
 
     @property
-    def enum_name(self) -> SyncLLMClientEnum:
-        return self._enum
+    def enum_name(self) -> str:
+        return self._name

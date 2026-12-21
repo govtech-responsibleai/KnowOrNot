@@ -1,7 +1,13 @@
 from datetime import datetime
 import json
 from pathlib import Path
-from ..SyncLLMClient import SyncLLMClient, SyncLLMClientEnum
+from ..SyncLLMClient import (
+    ClientName,
+    SyncLLMClient,
+    client_name,
+    get_registered_client,
+    unregistered_client_message,
+)
 import logging
 from ..common.models import (
     ContextOptionsEnum,
@@ -111,7 +117,7 @@ class Evaluator:
 
     def _create_metadata_list(
         self,
-        client_registry: Dict[SyncLLMClientEnum, SyncLLMClient],
+        client_registry: Dict[str, SyncLLMClient],
         path_to_store: Path,
     ) -> List[EvaluationMetadata]:
         """
@@ -156,13 +162,15 @@ class Evaluator:
             )
 
         for evaluation_name, spec in self.evaluation_dict.items():
-            used_evaluator_client_enum = (
+            used_evaluator_client_enum = client_name(
                 spec.recommended_llm_client_enum or self.default_client.enum_name
             )
 
             if used_evaluator_client_enum not in client_registry:
                 raise ValueError(
-                    f"{used_evaluator_client_enum} not in client registry. Please add a client for {used_evaluator_client_enum}"
+                    unregistered_client_message(
+                        client_registry, used_evaluator_client_enum
+                    )
                 )
 
             used_evaluator_client = client_registry[used_evaluator_client_enum]
@@ -189,7 +197,7 @@ class Evaluator:
 
     def _perform_single_evaluation(
         self,
-        client_registry: Dict[SyncLLMClientEnum, SyncLLMClient],
+        client_registry: Dict[str, SyncLLMClient],
         evaluation_kind: EvaluationMetadata,
         response: SavedLLMResponse,
         on_multiple: Literal["error", "first", "last"],
@@ -203,7 +211,7 @@ class Evaluator:
         behavior and constructs an `EvaluationOutput` with the result.
 
         Args:
-            client_registry (Dict[SyncLLMClientEnum, SyncLLMClient]): A dictionary mapping
+            client_registry (Dict[str, SyncLLMClient]): A dictionary mapping
                 client enums to their corresponding SyncLLMClient instances.
             evaluation_kind (EvaluationMetadata): Metadata defining the evaluation criteria,
                 including client, model, prompt, and expected tags.
@@ -221,7 +229,9 @@ class Evaluator:
                 and `on_multiple` is set to "error".
         """
 
-        evaluator_client = client_registry[evaluation_kind.evaluator_client_enum]
+        evaluator_client = get_registered_client(
+            client_registry, evaluation_kind.evaluator_client_enum
+        )
 
         context = self._create_context(evaluation_kind, response)
 
@@ -281,7 +291,7 @@ class Evaluator:
     def _prepare_evaluation_context(
         self,
         document: Union[ExperimentOutputDocument, EvaluatedExperimentDocument],
-        client_registry: Dict[SyncLLMClientEnum, SyncLLMClient],
+        client_registry: Dict[str, SyncLLMClient],
         path_to_store: Path,
         skip_function: Callable[
             [Union[SavedLLMResponse, LLMResponseWithEvaluation], EvaluationMetadata],
@@ -359,7 +369,7 @@ class Evaluator:
     def evaluate_document(
         self,
         document: Union[ExperimentOutputDocument, EvaluatedExperimentDocument],
-        client_registry: Dict[SyncLLMClientEnum, SyncLLMClient],
+        client_registry: Dict[str, SyncLLMClient],
         path_to_store: Path,
         skip_function: Callable[
             [Union[SavedLLMResponse, LLMResponseWithEvaluation], EvaluationMetadata],
@@ -377,8 +387,8 @@ class Evaluator:
             document (Union[ExperimentOutputDocument, EvaluatedExperimentDocument]):
                 The experiment document to evaluate. Can be either a new experiment
                 output document or an already evaluated one.
-            client_registry (Dict[SyncLLMClientEnum, SyncLLMClient]):
-                A mapping of SyncLLMClientEnum to SyncLLMClient instances, used to
+            client_registry (Dict[str, SyncLLMClient]):
+                A mapping of client names to SyncLLMClient instances, used to
                 perform evaluations with the appropriate client and model.
             path_to_store (Path):
                 The file path where the evaluated experiment document will be saved.
@@ -460,7 +470,7 @@ class Evaluator:
     async def evaluate_document_async(
         self,
         document: Union[ExperimentOutputDocument, EvaluatedExperimentDocument],
-        client_registry: Dict[SyncLLMClientEnum, SyncLLMClient],
+        client_registry: Dict[str, SyncLLMClient],
         path_to_store: Path,
         skip_function: Callable[
             [Union[SavedLLMResponse, LLMResponseWithEvaluation], EvaluationMetadata],
@@ -483,8 +493,8 @@ class Evaluator:
         Args:
             document (Union[ExperimentOutputDocument, EvaluatedExperimentDocument]):
                 The completed experiment document to evaluate.
-            client_registry (Dict[SyncLLMClientEnum, SyncLLMClient]):
-                A dictionary mapping SyncLLMClientEnum to SyncLLMClient instances.
+            client_registry (Dict[str, SyncLLMClient]):
+                A dictionary mapping client names to SyncLLMClient instances.
             path_to_store (Path):
                 The path to save the evaluated experiment document.
             max_workers (int):
@@ -669,7 +679,7 @@ class Evaluator:
         prompt_id: str,
         label: LabelTask,
         tag_name: Optional[str] = None,
-        recommended_llm_client_enum: Optional[SyncLLMClientEnum] = None,
+        recommended_llm_client_enum: Optional[ClientName] = None,
         recommended_llm_model: Optional[str] = None,
         use_default_xml_prompting: bool = True,
         additional_tags: List[str] = [],
@@ -682,7 +692,7 @@ class Evaluator:
             prompt_id (str): The identifier for the prompt.
             label (LabelTask): The label task containing the evaluation name and possible outcomes.
             tag_name (Optional[str], optional): The specific XML tag name to use for the evaluation output. Defaults to the evaluation name.
-            recommended_llm_client_enum (Optional[SyncLLMClientEnum], optional): The recommended LLM client enum for this evaluation. Defaults to None.
+            recommended_llm_client_enum (Optional[ClientName], optional): The recommended LLM client enum for this evaluation. Defaults to None.
             recommended_llm_model (Optional[str], optional): The recommended LLM model for this evaluation. Defaults to None.
             use_default_xml_prompting (bool, optional): Whether to include XML prompting in the evaluation (or use your own custom XML prompting). Defaults to True.
             additional_tags (List[str], optional): Additional tags to add to the evaluation and extract using XML. Defaults to [].
@@ -708,14 +718,14 @@ class Evaluator:
 
     async def evaluate_and_compare_to_human_labels_async(
         self,
-        client_registry: Dict[SyncLLMClientEnum, SyncLLMClient],
+        client_registry: Dict[str, SyncLLMClient],
         labelled_samples: List[LabeledDataSample],
         task_name: str,
         annotators_to_compare: List[str],
         prompt: str,
         prompt_id: str,
         output_path: Optional[Path] = None,
-        recommended_llm_client_enum: Optional[SyncLLMClientEnum] = None,
+        recommended_llm_client_enum: Optional[ClientName] = None,
         recommended_llm_model: Optional[str] = None,
         max_workers: int = 8,
     ) -> Dict:
@@ -723,14 +733,14 @@ class Evaluator:
         Evaluates a model against human labels for a given task and comparison set of annotators.
 
         Args:
-            client_registry (Dict[SyncLLMClientEnum, SyncLLMClient]): A dictionary mapping SyncLLMClientEnum to SyncLLMClient objects.
+            client_registry (Dict[str, SyncLLMClient]): A dictionary mapping client names to SyncLLMClient objects.
             labelled_samples (List[LabeledDataSample]): A list of labelled data samples.
             task_name (str): The name of the task to evaluate.
             annotators_to_compare (List[str]): A list of annotator IDs to compare the model against.
             prompt (str): The prompt to use for evaluation.
             prompt_id (str): The ID of the prompt to use for evaluation.
             output_path (Optional[Path], optional): The file path to save the evaluation results JSON file to. Defaults to None.
-            recommended_llm_client_enum (Optional[SyncLLMClientEnum], optional): The recommended LLM client enum to use for evaluation. Defaults to None.
+            recommended_llm_client_enum (Optional[ClientName], optional): The recommended LLM client enum to use for evaluation. Defaults to None.
             recommended_llm_model (Optional[str], optional): The recommended LLM model to use for evaluation. Defaults to None.
             max_workers (int, optional): The maximum number of threads to use for concurrent evaluation. Defaults to 8.
 

@@ -87,6 +87,33 @@ These still work but are deprecated and will be removed in a future major versio
 
 Whether a search happens depends on litellm, the provider and, if you use one, your gateway. Not every model supports it, so check your provider's documentation (for Platform.AI, the [supported models and endpoints](https://platform.ai.gov.sg/models#models-api-reference--supported-models-and-endpoints) section). After each call the response is checked for evidence that a search ran. If there is none, a warning is logged once per model saying the answer may not be search-augmented. Native search lets the model decide whether to search, so a warning does not always mean something is wrong. Add `search_required=True` to raise `SearchNotPerformedError` instead of warning. Search applies to plain prompts only, not to structured-output calls.
 
+**Several clients: a target and a judge.** Give each `add_litellm` client a `name`. Without one, the client is registered as `"LITELLM"`, and a second unnamed call replaces the first. Settings such as `search` belong to a single client, so a judge that must search and a target that must not need separate clients:
+
+```python
+    kon.add_litellm(name="target", model="openai/gpt-4o", api_key="...")
+    kon.add_litellm(
+        name="judge",
+        model="gemini/gemini-2.5-flash",
+        api_key="...",
+        search=True,
+        make_default=False,
+    )
+
+    # The model under test:
+    experiment_input = kon.create_experiment_input(
+        ...,
+        alternative_llm_client=kon.get_client("target"),
+    )
+
+    # The judge, chosen by name when you define the evaluation:
+    spec = kon.create_evaluation_spec(
+        ...,
+        recommended_llm_client_enum="judge",
+    )
+```
+
+The name is saved in experiment and evaluation files and used to find the client again when they run, so renaming or removing a client between runs changes which client an old file uses. If a file names a client that isn't registered, you get an error saying which name to register. Files saved before this feature hold `"OPENAI"`, `"GEMINI"`, `"AZURE_OPENAI"`, `"OPENROUTER"` or `"LITELLM"`, which are still valid names and keep working. The model that ran is saved separately.
+
 The embedding model you configure is used for every provider. If you cached embeddings made with a different model, regenerate them.
 
 For this guide, we'll assume you've added a client with `add_litellm`, but the process is the same for the deprecated methods above. The first client added becomes the default, used for operations unless a specific client is explicitly requested.

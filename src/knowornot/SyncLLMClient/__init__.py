@@ -16,12 +16,46 @@ class Message(BaseModel):
     content: str
 
 
-class SyncLLMClientEnum(Enum):
+class SyncLLMClientEnum(str, Enum):
+    """Names of the built-in clients.
+
+    This is a ``str`` enum, so ``SyncLLMClientEnum.OPENAI == "OPENAI"`` and both
+    find the same entry in ``client_registry``. Clients registered with
+    ``add_litellm(name=...)`` use any string as their name, so anywhere a client
+    is chosen takes a ``ClientName`` (either an enum member or a string).
+    """
+
     AZURE_OPENAI = "AZURE_OPENAI"
     GEMINI = "GEMINI"
     OPENAI = "OPENAI"
     OPENROUTER = "OPENROUTER"
     LITELLM = "LITELLM"
+
+
+ClientName = Union[str, SyncLLMClientEnum]
+
+
+def client_name(name: ClientName) -> str:
+    """The plain string for a client name given as an enum member or a string."""
+    return name.value if isinstance(name, Enum) else name
+
+
+def unregistered_client_message(registry: Dict[str, "SyncLLMClient"], name: str) -> str:
+    registered = ", ".join(repr(n) for n in registry) or "none"
+    return (
+        f"No client named {name!r} is registered (registered: {registered}). "
+        f"Register one first, for example add_litellm(name={name!r}, ...)."
+    )
+
+
+def get_registered_client(
+    registry: Dict[str, "SyncLLMClient"], name: ClientName
+) -> "SyncLLMClient":
+    """Look a client up by name, with a message that says which name to register."""
+    key = client_name(name)
+    if key not in registry:
+        raise KeyError(unregistered_client_message(registry, key))
+    return registry[key]
 
 
 class SyncLLMClient(ABC):
@@ -310,5 +344,6 @@ class SyncLLMClient(ABC):
 
     @property
     @abstractmethod
-    def enum_name(self) -> SyncLLMClientEnum:
+    def enum_name(self) -> str:
+        """The name this client is registered under."""
         raise NotImplementedError()
