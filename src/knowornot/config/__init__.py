@@ -60,7 +60,6 @@ class LLMClientConfig(ABC):
     api_key: str
     default_model: str
     default_embedding_model: str
-    can_use_tools: bool = False
     tools: Optional[List[Tool]] = None
     search_required: bool = False
 
@@ -81,7 +80,6 @@ class AzureOpenAIConfig(LLMClientConfig):
 
 @dataclass
 class OpenAIConfig(LLMClientConfig):
-    can_use_tools: bool = True
     organization: Optional[str] = None
     project: Optional[str] = None
 
@@ -108,7 +106,6 @@ class OpenRouterConfig(LLMClientConfig):
 
 @dataclass
 class GeminiConfig(LLMClientConfig):
-    can_use_tools: bool = True
 
     def __post_init__(self):
         if not self.api_key:
