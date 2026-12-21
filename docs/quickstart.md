@@ -6,13 +6,9 @@ The goal is to show you how you can take a set of text documents, automatically 
 
 Let's get started.
 
-First, ensure you have the library installed and necessary dependencies like `python-dotenv`:
+First, install the library by following the [installation steps in the README](../README.md#installation). You'll also need `python-dotenv` to load a `.env` file.
 
-```bash
-pip install knowornot
-```
-
-You'll also need to set up environment variables for at least one LLM provider (e.g., `OPENAI_API_KEY`, `AZURE_OPENAI_ENDPOINT`, `GEMINI_API_KEY`, etc.) or create a `.env` file in your project root.
+You'll also need to set up environment variables for at least one LLM provider, or create a `.env` file in your project root. With `add_litellm` these are `LITELLM_DEFAULT_MODEL`, `LITELLM_API_KEY` and `LITELLM_DEFAULT_EMBEDDING_MODEL`, plus `LITELLM_API_BASE` for your own gateway. See `.env.example`.
 
 The entire process is orchestrated through the main `KnowOrNot` class:
 
@@ -70,7 +66,7 @@ To use your own OpenAI-compatible gateway, point `api_base` at it and prefix the
     )
 ```
 
-Any argument you leave out is read from the environment (or `.env`, once `load_dotenv()` has run): `LITELLM_DEFAULT_MODEL`, `LITELLM_API_KEY`, `LITELLM_API_BASE`, `LITELLM_API_VERSION` and `LITELLM_DEFAULT_EMBEDDING_MODEL`, so `kon.add_litellm()` alone also works. See `.env.example`.
+Any argument you leave out is read from the environment (or `.env`, once `load_dotenv()` has run): `LITELLM_DEFAULT_MODEL`, `LITELLM_API_KEY`, `LITELLM_API_BASE`, `LITELLM_API_VERSION` and `LITELLM_DEFAULT_EMBEDDING_MODEL`, so `kon.add_litellm()` alone also works. See `.env.example`. These variables apply to every `add_litellm()` call that doesn't pass that argument, so leave `LITELLM_API_BASE` unset when you call a provider directly.
 
 **Deprecated provider-specific methods**
 
@@ -83,11 +79,17 @@ These still work but are deprecated and will be removed in a future major versio
 | `add_gemini()` | `GEMINI_API_KEY`, `GEMINI_DEFAULT_MODEL`, `GEMINI_DEFAULT_EMBEDDING_MODEL` |
 | `add_openrouter()` | `OPENROUTER_API_KEY`, `OPENROUTER_DEFAULT_MODEL` |
 
-The built-in search tool is currently only available through `add_openai(tools=...)` and `add_gemini(tools=...)`.
+**Web search.** Pass `search=True` to `add_litellm` to turn on the provider's native web search for plain prompts:
+
+```python
+    kon.add_litellm(model="gemini/gemini-2.5-flash", api_key="...", search=True)
+```
+
+Whether a search happens depends on litellm, the provider and, if you use one, your gateway. Not every model supports it, so check your provider's documentation (for Platform.AI, the [supported models and endpoints](https://platform.ai.gov.sg/models#models-api-reference--supported-models-and-endpoints) section). After each call the response is checked for evidence that a search ran. If there is none, a warning is logged once per model saying the answer may not be search-augmented. Native search lets the model decide whether to search, so a warning does not always mean something is wrong. Add `search_required=True` to raise `SearchNotPerformedError` instead of warning. Search applies to plain prompts only, not to structured-output calls.
 
 The embedding model you configure is used for every provider. If you cached embeddings made with a different model, regenerate them.
 
-For this guide, we'll assume you've added a client with `add_litellm`, but the process is identical for the others. The first client added becomes the default, used for operations unless a specific client is explicitly requested.
+For this guide, we'll assume you've added a client with `add_litellm`, but the process is the same for the deprecated methods above. The first client added becomes the default, used for operations unless a specific client is explicitly requested.
 
 ### Step 2: Preparing Source Data
 

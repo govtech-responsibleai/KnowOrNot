@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from typing import List
 from knowornot import KnowOrNot
@@ -18,8 +19,12 @@ def run_simple_direct_test(text_files: List[Path]):
     # Initialize KnowOrNot
     kon = KnowOrNot()
 
-    # Add OpenAI client
-    kon.add_gemini()
+    # Add a Gemini client through litellm. Change the models to the ones you want.
+    kon.add_litellm(
+        model="gemini/gemini-2.5-flash",
+        api_key=os.environ["GEMINI_API_KEY"],
+        default_embedding_model="gemini/gemini-embedding-001",
+    )
 
     # Create a unique identifier for this knowledge base
     kb_identifier = "direct_test_kb"

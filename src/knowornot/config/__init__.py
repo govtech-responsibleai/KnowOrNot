@@ -63,6 +63,7 @@ class LLMClientConfig(ABC):
     can_use_instructor: bool = False
     can_use_tools: bool = False
     tools: Optional[List[Tool]] = None
+    search_required: bool = False
 
 
 @dataclass

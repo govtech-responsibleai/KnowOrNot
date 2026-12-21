@@ -32,6 +32,7 @@ from .config import (
     Tool,
     OpenRouterConfig,
     LiteLLMConfig,
+    ToolType,
 )
 from .SyncLLMClient import SyncLLMClient, SyncLLMClientEnum
 from .SyncLLMClient.litellm_client import SyncLiteLLMClient
@@ -267,9 +268,10 @@ class KnowOrNot:
         default_embedding_model: Optional[str] = None,
     ) -> None:
         """
-        Create a `KnowOrNot` instance using Azure configuration details.
+        Registers an Azure OpenAI client and makes it the default client.
 
-        This is the recommended way to instantiate a KnowOrNot instance.
+        Deprecated: use ``add_litellm`` instead. This method will be removed in a future major version.
+        The equivalent is ``add_litellm(model="azure/<deployment>", api_base=..., api_version=...)``.
 
         Parameters:
         - azure_endpoint (Optional[str]): The Azure endpoint. If not provided,
@@ -284,13 +286,12 @@ class KnowOrNot:
         If not provided, the environment variable `AZURE_OPENAI_DEFAULT_EMBEDDING_MODEL` will be used.
 
         Returns:
-        - KnowOrNot: An instance of the `KnowOrNot` class configured with the specified
-        Azure settings.
+        - None
 
         Example:
-        1. Using environment variables: KnowOrNot.create_from_azure()
+        1. Using environment variables: kon.add_azure()
 
-        2. Providing all parameters: KnowOrNot.create_from_azure(
+        2. Providing all parameters: kon.add_azure(
                 azure_endpoint="https://example.com",
                 azure_api_key="example_key",
                 azure_api_version="2023-05-15",
@@ -367,6 +368,8 @@ class KnowOrNot:
         """
         Registers an OpenAI API client with the KnowOrNot instance.
 
+        Deprecated: use ``add_litellm`` instead. This method will be removed in a future major version.
+
         If ``api_key`` is not provided, the value of the ``OPENAI_API_KEY`` environment variable is used.
         If ``default_model`` is not provided, the value of the ``OPENAI_DEFAULT_MODEL`` environment variable is used.
         If ``default_embedding_model`` is not provided, the value of the ``OPENAI_DEFAULT_EMBEDDING_MODEL`` environment variable is used.
@@ -375,9 +378,9 @@ class KnowOrNot:
             api_key (str, optional): The API key to use. Must be provided or available in the environment.
             default_model (str, optional): The model to use by default. Must be provided or available in the environment.
             default_embedding_model (str, optional): The embedding model to use by default. Must be provided or available in the environment.
-            project (str, optional): The project to associate with the client. Defaults to ``None``.
-            organization (str, optional): The organization to associate with the client. Defaults to ``None``.
-            tools (List[Dict[str, Any]], optional): List of tool configurations. Each dict should have a 'type' key with a value of 'search'. Defaults to ``None``.
+            project (str, optional): The project name. It is only logged and is not sent to OpenAI. Defaults to ``None``.
+            organization (str, optional): The organization sent with each request. Defaults to ``None``.
+            tools (List[Dict[str, Any]], optional): List of tool configurations. Each dict should have a 'type' key with a value of 'search', which turns on native web search. Whether a search happens depends on the model and provider, and a warning is logged if the response shows none. Defaults to ``None``.
 
         Raises:
             EnvironmentError: If ``api_key``, ``default_model``, or ``default_embedding_model`` are not provided and not found in the environment.
@@ -438,9 +441,10 @@ class KnowOrNot:
         tools: Optional[List[Dict[str, Any]]] = None,
     ) -> None:
         """
-        Create a `KnowOrNot` instance using Gemini configuration details.
+        Registers a Gemini client and makes it the default client.
 
-        This is the recommended way to instantiate a KnowOrNot instance with Gemini.
+        Deprecated: use ``add_litellm`` instead. This method will be removed in a future major version.
+        The equivalent is ``add_litellm(model="gemini/<model>", ...)``.
 
         Parameters:
         - gemini_api_key (Optional[str]): The Gemini API key. If not provided,
@@ -449,18 +453,20 @@ class KnowOrNot:
         If not provided, the environment variable `GEMINI_DEFAULT_MODEL` will be used.
         - default_embedding_model (Optional[str]): The default embedding model.
         If not provided, the environment variable `GEMINI_DEFAULT_EMBEDDING_MODEL` will be used.
+        - tools (Optional[List[Dict[str, Any]]]): List of tool configurations. Each dict should
+        have a 'type' key with a value of 'search', which turns on native web search. A warning
+        is logged if a response shows no sign that a search ran.
 
         Returns:
-        - KnowOrNot: An instance of the `KnowOrNot` class configured with the specified
-        Gemini settings.
+        - None
 
         Example:
-        1. Using environment variables: KnowOrNot.create_from_gemini()
+        1. Using environment variables: kon.add_gemini()
 
-        2. Providing all parameters: KnowOrNot.create_from_gemini(
+        2. Providing all parameters: kon.add_gemini(
                 gemini_api_key="example_key",
-                default_model="gemini-2.0-flash",
-                default_embedding_model="gemini-embedding-exp-03-07"
+                default_model="gemini-2.5-flash",
+                default_embedding_model="gemini-embedding-001"
             )
         """
 
@@ -515,14 +521,16 @@ class KnowOrNot:
         can_use_instructor: bool = False,
     ) -> None:
         """
-        Registers an OpenRouter client with the client registry. Unlike all other models it is not the default due to lack of support for embeddings, tools and mixed support for instructor
+        Registers an OpenRouter client with the client registry. It does not replace an existing default client, because OpenRouter has no embeddings here and instructor support varies by model. If it is the first client registered, it becomes the default.
+
+        Deprecated: use ``add_litellm`` instead. This method will be removed in a future major version.
 
         The user can only use this client for evaluations as instructor support is mixed for openrouter.
 
         Args:
             openrouter_api_key (Optional[str]): The OpenRouter API key. If not provided, it will be taken from the environment variable OPENROUTER_API_KEY.
             default_model (Optional[str]): The default model to use for evaluations. If not provided, it will be taken from the environment variable OPENROUTER_DEFAULT_MODEL.
-            can_use_instructor (bool): Whether to enable instructor support. Defaults to False as model models cannot use instructir
+            can_use_instructor (bool): Whether to enable instructor support. Defaults to False because not every model supports instructor
         """
 
         if not openrouter_api_key:
@@ -567,6 +575,8 @@ class KnowOrNot:
         default_embedding_model: Optional[str] = None,
         can_use_instructor: bool = True,
         extra_kwargs: Optional[Dict[str, Any]] = None,
+        search: bool = False,
+        search_required: bool = False,
         make_default: bool = True,
     ) -> None:
         """
@@ -595,9 +605,18 @@ class KnowOrNot:
                 through instructor. Defaults to ``True``.
             extra_kwargs (Dict[str, Any], optional): Extra keyword arguments passed to
                 every litellm call.
+            search (bool): Turn on the provider's native web search for plain prompts
+                (litellm's ``web_search_options``). It works only where litellm, the
+                provider and your gateway all support it for the model. After each call
+                the response is checked for evidence that a search ran, and a warning is
+                logged once per model if there is none. Defaults to ``False``.
+            search_required (bool): With ``search=True``, raise ``SearchNotPerformedError``
+                instead of warning when a response shows no sign of a search. Note that
+                with native search the model decides whether to search. Defaults to ``False``.
             make_default (bool): Whether to make this the default client. Defaults to ``True``.
 
         Raises:
+            ValueError: If ``search_required`` is set without ``search``.
             EnvironmentError: If ``model`` is not provided and ``LITELLM_DEFAULT_MODEL`` is not set.
         """
         model = model or os.environ.get("LITELLM_DEFAULT_MODEL")
@@ -612,6 +631,9 @@ class KnowOrNot:
             "LITELLM_DEFAULT_EMBEDDING_MODEL"
         )
 
+        if search_required and not search:
+            raise ValueError("search_required needs search=True")
+
         config = LiteLLMConfig(
             logger=self.logger,
             api_key=api_key or "",
@@ -621,6 +643,8 @@ class KnowOrNot:
             api_base=api_base,
             api_version=api_version,
             extra_kwargs=extra_kwargs or {},
+            tools=[Tool(type=ToolType.SEARCH)] if search else None,
+            search_required=search_required,
         )
 
         litellm_sync_client = SyncLiteLLMClient(config=config)
