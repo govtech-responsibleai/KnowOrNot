@@ -1,10 +1,8 @@
 from typing import List, Optional, Type, TypeVar, Union
-import warnings
 
 import instructor
 from google import genai
 from google.genai.types import Tool, GoogleSearch, GenerateContentConfig
-from google.generativeai.generative_models import GenerativeModel
 from pydantic import BaseModel
 
 from ..config import GeminiConfig, ToolType
@@ -48,12 +46,12 @@ class SyncGeminiClient(SyncLLMClient):
                 self._tool_config = GenerateContentConfig(tools=tool_configs)
 
         # Initialize instructor client
-        with warnings.catch_warnings():
-            self.instructor_client = instructor.from_gemini(
-                client=GenerativeModel(model_name=self.config.default_model),
-                mode=instructor.Mode.GEMINI_TOOLS,
-                use_async=False,
-            )
+        self.instructor_client = instructor.from_genai(
+            client=self.client,
+            mode=instructor.Mode.GENAI_TOOLS,
+            use_async=False,
+            model=self.config.default_model,
+        )
 
         try:
             self.prompt("hello", ai_model=self.config.default_model)
@@ -155,9 +153,16 @@ class SyncGeminiClient(SyncLLMClient):
                 # Add others as needed
 
         # Use instructor to generate structured response
-        response = self.instructor_client.chat.completions.create(
-            messages=messages, response_model=response_model, tools=self._tool_config
-        )
+        if self._tool_config is not None:
+            response = self.instructor_client.chat.completions.create(
+                messages=messages,
+                response_model=response_model,
+                config=self._tool_config,
+            )
+        else:
+            response = self.instructor_client.chat.completions.create(
+                messages=messages, response_model=response_model
+            )
 
         return response
 
