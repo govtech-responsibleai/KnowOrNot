@@ -1,7 +1,7 @@
 from datetime import datetime
 from enum import Enum
 import json
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Union, Literal
 from ..SyncLLMClient import SyncLLMClientEnum
@@ -96,6 +96,15 @@ class QAPairFinal(QAPair):
 class QAResponse(BaseModel):
     response: str
     citation: Union[int, Literal["no citation"]]
+
+    @field_validator("citation", mode="before")
+    @classmethod
+    def _normalize_no_citation(cls, v: object) -> object:
+        # Models sometimes vary the case or punctuation of the sentinel
+        # ("No Citation", " no citation. "). Map those back to the literal.
+        if isinstance(v, str) and v.strip().rstrip(".").strip().lower() == "no citation":
+            return "no citation"
+        return v
 
 
 class Prompt(BaseModel):
