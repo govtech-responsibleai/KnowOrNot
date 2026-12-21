@@ -1,6 +1,7 @@
 """Named litellm clients (issue #34): registry, enum-or-string lookups and saved files."""
 
 import json
+from collections.abc import Iterator
 from datetime import datetime
 from unittest.mock import patch
 
@@ -18,7 +19,7 @@ MODULE = "src.knowornot.SyncLLMClient.litellm_client"
 
 
 @pytest.fixture
-def kon() -> KnowOrNot:
+def kon() -> Iterator[KnowOrNot]:
     """A KnowOrNot whose litellm clients skip the real "hello" call."""
     instance = KnowOrNot()
     with patch(f"{MODULE}.SyncLiteLLMClient.prompt", return_value="Hello"):
