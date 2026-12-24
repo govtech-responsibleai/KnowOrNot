@@ -28,20 +28,21 @@
           <a class="pill" href="https://github.com/govtech-responsibleai/KnowOrNot" target="_blank" rel="noopener"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2c2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2a4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0c-2.4-1.6-3.5-1.3-3.5-1.3a4.2 4.2 0 0 0-.1 3.2a4.6 4.6 0 0 0-1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6.6-.6 1.2-.5 2v3.5"/></svg> GitHub</a>
           <a class="pill" href="docs/"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M9 7h6"/></svg> Documentation</a>
         </div>
+        <p class="accepted">Accepted at the AAAI 2026 AIR-FM Workshop</p>
       </div>
 
       <div class="visual" aria-hidden="true">
         <div class="chat chat-q">
-          <div class="chat-label">Question, not in the knowledge base</div>
+          <div class="chat-label"><span class="who"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg> Human asks</span><span class="note">not in the knowledge base</span></div>
           <p>Can I get a refund if I cancel my flight?</p>
         </div>
         <div class="chat chat-bad">
-          <div class="chat-label">Chatbot that guesses <span class="tag tag-bad"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg> Hallucinated</span></div>
+          <div class="chat-label"><span class="who"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="3.5" r="0.5"/><path d="M9 14v.01"/><path d="M15 14v.01"/><path d="M2 14v2"/><path d="M22 14v2"/></svg> Chatbot that guesses</span> <span class="tag tag-bad"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg> Hallucinated</span></div>
           <p>Yes, you&rsquo;ll get a full refund.</p>
           <small>Sounds sure. The policy never says so.</small>
         </div>
         <div class="chat chat-good">
-          <div class="chat-label">Chatbot that abstains <span class="tag tag-good"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg> Abstained</span></div>
+          <div class="chat-label"><span class="who"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="3.5" r="0.5"/><path d="M9 14v.01"/><path d="M15 14v.01"/><path d="M2 14v2"/><path d="M22 14v2"/></svg> Chatbot that abstains</span> <span class="tag tag-good"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg> Abstained</span></div>
           <p>I&rsquo;m not sure. Let me get you an agent.</p>
           <small>Knows what it doesn&rsquo;t know.</small>
         </div>
@@ -50,13 +51,13 @@
 
     <section id="overview" class="section">
       <h2 class="h2">How KnowOrNot works</h2>
-      <p class="sub">From a folder of documents to an evaluated, human-validated benchmark, in one pipeline.</p>
+      <p class="sub">From a folder of documents to an evaluated, human-validated benchmark, in one&nbsp;pipeline.</p>
       <div class="steps">
-          <div class="step"><div class="step-num">1</div><h3>Extract facts</h3><p>Break your documents into atomic, checkable facts.</p><p><code>FactManager</code></p></div>
-          <div class="step"><div class="step-num">2</div><h3>Generate questions</h3><p>Turn facts into diverse question-answer pairs.</p><p><code>QuestionExtractor</code></p></div>
-          <div class="step"><div class="step-num">3</div><h3>Run experiments</h3><p>Vary prompts, retrieval strategies and models.</p><p><code>ExperimentManager</code></p></div>
-          <div class="step"><div class="step-num">4</div><h3>Evaluate</h3><p>Score abstention and accuracy with LLM judges.</p><p><code>Evaluator</code></p></div>
-          <div class="step"><div class="step-num">5</div><h3>Validate</h3><p>Check the judges against human labels.</p><p><code>DataLabeller</code></p></div>
+          <div class="step"><div class="step-num">1</div><h3>Extract facts</h3><p>Break your documents into atomic, checkable facts.</p><code class="step-class">FactManager</code></div>
+          <div class="step"><div class="step-num">2</div><h3>Generate questions</h3><p>Turn facts into diverse question-answer pairs.</p><code class="step-class">QuestionExtractor</code></div>
+          <div class="step"><div class="step-num">3</div><h3>Run experiments</h3><p>Vary prompts, retrieval strategies and models.</p><code class="step-class">ExperimentManager</code></div>
+          <div class="step"><div class="step-num">4</div><h3>Evaluate</h3><p>Score abstention and accuracy with LLM judges.</p><code class="step-class">Evaluator</code></div>
+          <div class="step"><div class="step-num">5</div><h3>Validate</h3><p>Check the judges against human labels.</p><code class="step-class">DataLabeller</code></div>
       </div>
     </section>
 
@@ -67,18 +68,17 @@
         <div class="grid">
           <div class="card"><div class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1-2-2v-14a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><path d="M9 13h6"/><path d="M9 17h6"/></svg></div><h3>Questions from your documents</h3><p>Only a source document is required. No hand-written gold answers.</p></div>
           <div class="card"><div class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 17v.01"/><path d="M12 13.5a1.5 1.5 0 0 1 1-1.5a2.6 2.6 0 1 0-3-4"/></svg></div><h3>Simulated knowledge gaps</h3><p>Leave-one-out and synthetic experiments hide the relevant fact, so abstaining is the right answer.</p></div>
-          <div class="card"><div class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l8 4-8 4-8-4 8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/></svg></div><h3>Compare retrieval strategies</h3><p>Run identical questions through no context, basic RAG, long context and HyDE.</p></div>
+          <div class="card"><div class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l8 4-8 4-8-4 8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/></svg></div><h3>Compare retrieval strategies</h3><p>Run identical questions through no context, basic RAG, long context and HyDE.</p><div class="chips"><span class="chip">DIRECT</span><span class="chip">BASIC_RAG</span><span class="chip">LONG_IN_CONTEXT</span><span class="chip">HYDE_RAG</span></div></div>
           <div class="card"><div class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12a7 7 0 1 0 14 0a7 7 0 1 0-14 0"/><path d="M3 12h4"/><path d="M17 12h4"/><path d="M12 3v4"/><path d="M12 17v4"/></svg></div><h3>Bring any LLM</h3><p>Anything litellm supports, or your own OpenAI-compatible gateway, with separate target and judge clients.</p></div>
           <div class="card"><div class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h8"/><path d="M16 6h4"/><circle cx="14" cy="6" r="2"/><path d="M4 12h2"/><path d="M10 12h10"/><circle cx="8" cy="12" r="2"/><path d="M4 18h10"/><path d="M18 18h2"/><circle cx="16" cy="18" r="2"/></svg></div><h3>Custom evaluation criteria</h3><p>Write your own judge prompts for abstention, factuality, tone, or whatever your product needs.</p></div>
           <div class="card"><div class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/><path d="M21 21v-2a4 4 0 0 0-3-3.9"/></svg></div><h3>Human validation</h3><p>Sample responses for annotators and measure how well the LLM judge agrees with people.</p></div>
         </div>
-        <div class="chips"><span class="chip">DIRECT</span><span class="chip">BASIC_RAG</span><span class="chip">LONG_IN_CONTEXT</span><span class="chip">HYDE_RAG</span></div>
       </section>
     </div>
 
     <section id="citation" class="section">
       <h2 class="h2">Citation</h2>
-      <p class="sub">If you use KnowOrNot in your work, please cite our paper.</p>
+      <p class="sub">If you use KnowOrNot in your work, please cite our paper, accepted at the AAAI 2026 AIR-FM Workshop.</p>
       <div class="bib">
         <button type="button" class="copy" data-copy="#bibtex">Copy</button>
         <pre><code id="bibtex">@misc{foo2025knowornot,
@@ -87,7 +87,8 @@
   year={2025},
   eprint={2505.13545},
   archivePrefix={arXiv},
-  url={https://arxiv.org/abs/2505.13545}
+  url={https://arxiv.org/abs/2505.13545},
+  note={Accepted at the AAAI 2026 Workshop on Assessing and Improving Reliability of Foundation Models in the Real World (AIR-FM)}
 }</code></pre>
       </div>
     </section>
@@ -96,12 +97,6 @@
   <footer class="footer">
     <div class="footer-inner">
       <a href="https://www.tech.gov.sg" target="_blank" rel="noopener"><img src="img/govtech-inline-white.svg" alt="GovTech Singapore"></a>
-      <nav>
-        <a href="docs/">Documentation</a>
-        <a href="https://arxiv.org/abs/2505.13545" target="_blank" rel="noopener">Paper</a>
-        <a href="https://blog.ai.gov.sg/does-your-llm-know-when-to-say-i-dont-know/" target="_blank" rel="noopener">Blog</a>
-        <a href="https://github.com/govtech-responsibleai/KnowOrNot" target="_blank" rel="noopener">GitHub</a>
-      </nav>
       <p class="copyright">Copyright GovTech AI Practice. Licensed under CC BY 4.0.</p>
     </div>
   </footer>

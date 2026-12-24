@@ -23,7 +23,7 @@ It is described in the paper [Know Or Not: a library for evaluating out-of-knowl
 | `FactManager` | Extracts structured facts from documents |
 | `QuestionExtractor` | Generates diverse question-answer pairs |
 | `ExperimentManager` | Creates and runs knowledge boundary experiments |
-| `RetrievalStrategies` | Implements the different context retrieval methods |
+| `RetrievalStrategy` | Implements the different context retrieval methods |
 | `Evaluator` | Assesses model responses with customisable metrics |
 | `DataLabeller` | Orchestrates human labelling to validate LLM evaluations |
 

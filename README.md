@@ -87,13 +87,13 @@ KnowOrNot consists of several integrated components that are key to handling and
 1. **FactManager**: Extracts structured facts from documents
 2. **QuestionExtractor**: Generates diverse question-answer pairs
 3. **ExperimentManager**: Creates and runs knowledge boundary experiments
-4. **RetrievalStrategies**: Implements different context retrieval methods
+4. **RetrievalStrategy**: Implements different context retrieval methods
 5. **Evaluator**: Assesses model responses with customizable metrics
 6. **DataLabeller**: Orchestrates human labelling process for validation of LLM evaluations.
 
 ## Citation
 
-If you use KnowOrNot in your work, please cite our [paper](https://arxiv.org/abs/2505.13545):
+If you use KnowOrNot in your work, please cite our [paper](https://arxiv.org/abs/2505.13545), accepted at the AAAI 2026 AIR-FM Workshop:
 
 ```bibtex
 @misc{foo2025knowornot,
@@ -102,7 +102,8 @@ If you use KnowOrNot in your work, please cite our [paper](https://arxiv.org/abs
   year={2025},
   eprint={2505.13545},
   archivePrefix={arXiv},
-  url={https://arxiv.org/abs/2505.13545}
+  url={https://arxiv.org/abs/2505.13545},
+  note={Accepted at the AAAI 2026 Workshop on Assessing and Improving Reliability of Foundation Models in the Real World (AIR-FM)}
 }
 ```
 
