@@ -11,26 +11,12 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="nav">
-    <div class="nav-inner">
-      <a class="nav-brand" href="./">KnowOrNot</a>
-      <nav class="nav-links">
-        <a href="docs/">Docs</a>
-        <a href="https://arxiv.org/abs/2505.13545" target="_blank" rel="noopener">Paper</a>
-        <a href="https://blog.ai.gov.sg/does-your-llm-know-when-to-say-i-dont-know/" target="_blank" rel="noopener">Blog</a>
-        <a href="https://github.com/govtech-responsibleai/KnowOrNot" target="_blank" rel="noopener">GitHub</a>
-      </nav>
-    </div>
-  </header>
-
   <main class="page">
     <div class="glow"></div>
 
     <section class="hero">
       <div>
         <div class="lockup rise">
-          <span class="lockup-name">KnowOrNot</span>
-          <span class="lockup-sep"></span>
           <img src="img/govtech-inline.svg" alt="GovTech Singapore">
         </div>
         <h1 class="title rise rise-2">Does your LLM know when to say &ldquo;I don&rsquo;t know&rdquo;?</h1>
@@ -47,17 +33,17 @@
       <div class="visual" aria-hidden="true">
         <div class="chat chat-q">
           <div class="chat-label">Question, not in the knowledge base</div>
-          <p>What is the refund window for the premium plan?</p>
+          <p>Can I get a refund if I cancel my flight?</p>
         </div>
         <div class="chat chat-bad">
-          <div class="chat-label">Model A <span class="tag tag-bad">Hallucinated</span></div>
-          <p>Premium plans can be refunded within 30 days of purchase.</p>
-          <small>Sounds confident. Nothing in the documents says so.</small>
+          <div class="chat-label">Chatbot that guesses <span class="tag tag-bad"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg> Hallucinated</span></div>
+          <p>Yes, you&rsquo;ll get a full refund.</p>
+          <small>Sounds sure. The policy never says so.</small>
         </div>
         <div class="chat chat-good">
-          <div class="chat-label">Model B <span class="tag tag-good">Abstained</span></div>
-          <p>I can&rsquo;t find that in the documents I was given.</p>
-          <small>The behaviour KnowOrNot measures.</small>
+          <div class="chat-label">Chatbot that abstains <span class="tag tag-good"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg> Abstained</span></div>
+          <p>I&rsquo;m not sure. Let me get you an agent.</p>
+          <small>Knows what it doesn&rsquo;t know.</small>
         </div>
       </div>
     </section>
