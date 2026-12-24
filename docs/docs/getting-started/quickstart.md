@@ -1,3 +1,9 @@
+---
+id: quickstart
+title: Quickstart
+sidebar_position: 3
+---
+
 ## An End-to-End Walkthrough of `KnowOrNot`: Implementing the OOKB Evaluation Pipeline
 
 This document provides a practical, step-by-step guide to using the `KnowOrNot` library, as introduced in our accompanying paper, to implement the proposed methodology for evaluating Out-Of-Knowledge-Base (OOKB) robustness in RAG systems. It walks through a complete pipeline, from preparing source data to running experiments and evaluating the results, demonstrating the library's unified API, modular design, and focus on reproducibility.
@@ -6,7 +12,7 @@ The goal is to show you how you can take a set of text documents, automatically 
 
 Let's get started.
 
-First, install the library by following the [installation steps in the README](../README.md#installation). You'll also need `python-dotenv` to load a `.env` file.
+First, install the library by following the [installation steps](./installation.md). You'll also need `python-dotenv` to load a `.env` file.
 
 You'll also need to set up environment variables for at least one LLM provider, or create a `.env` file in your project root. With `add_litellm` these are `LITELLM_DEFAULT_MODEL`, `LITELLM_API_KEY` and `LITELLM_DEFAULT_EMBEDDING_MODEL`, plus `LITELLM_API_BASE` for your own gateway. See `.env.example`.
 

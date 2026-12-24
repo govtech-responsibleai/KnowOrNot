@@ -1,0 +1,106 @@
+:root {
+  --ifm-color-primary: #1d4ed8;
+  --ifm-color-primary-dark: #1a46c2;
+  --ifm-color-primary-darker: #1943b7;
+  --ifm-color-primary-darkest: #143894;
+  --ifm-color-primary-light: #2f5fe6;
+  --ifm-color-primary-lighter: #3a67e8;
+  --ifm-color-primary-lightest: #5f84ee;
+  --ifm-code-font-size: 95%;
+}
+
+[data-theme='dark'] {
+  --ifm-color-primary: #6b94ff;
+  --ifm-color-primary-dark: #4d7eff;
+  --ifm-color-primary-darker: #3d73ff;
+  --ifm-color-primary-darkest: #0f50ff;
+  --ifm-color-primary-light: #89a9ff;
+  --ifm-color-primary-lighter: #99b5ff;
+  --ifm-color-primary-lightest: #c7d6ff;
+}
+
+.kon-hero {
+  padding: 5rem 0 4rem;
+  text-align: center;
+  background: linear-gradient(180deg, var(--ifm-color-emphasis-100), var(--ifm-background-color));
+}
+.kon-eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ifm-color-primary);
+  margin-bottom: 1rem;
+}
+.kon-title {
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  line-height: 1.15;
+  max-width: 820px;
+  margin: 0 auto 1.25rem;
+}
+.kon-lede {
+  max-width: 720px;
+  margin: 0 auto 2rem;
+  font-size: 1.15rem;
+  color: var(--ifm-color-emphasis-700);
+}
+.kon-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: center;
+}
+
+.kon-section { padding: 4rem 0; }
+.kon-section h2 { font-size: 2rem; text-align: center; margin-bottom: 0.5rem; }
+.kon-alt { background: var(--ifm-color-emphasis-100); }
+.kon-sub {
+  text-align: center;
+  color: var(--ifm-color-emphasis-700);
+  margin-bottom: 2rem;
+}
+.kon-flow {
+  display: block;
+  max-width: 100%;
+  margin: 0 auto 2rem;
+}
+.kon-steps { max-width: 640px; margin: 0 auto; line-height: 1.9; }
+
+.kon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.25rem;
+  margin-top: 2rem;
+}
+.kon-card {
+  background: var(--ifm-background-color);
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 12px;
+  padding: 1.5rem;
+}
+.kon-card h3 { font-size: 1.1rem; margin-bottom: 0.5rem; }
+.kon-card p { margin: 0; color: var(--ifm-color-emphasis-700); }
+
+.kon-bib { position: relative; max-width: 760px; margin: 0 auto; }
+.kon-bib pre {
+  margin: 0;
+  padding: 1.25rem;
+  border-radius: 10px;
+  overflow-x: auto;
+  background: var(--ifm-color-emphasis-100);
+  border: 1px solid var(--ifm-color-emphasis-300);
+}
+.kon-copy {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  z-index: 1;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.8rem;
+  border: 1px solid var(--ifm-color-emphasis-400);
+  border-radius: 6px;
+  background: var(--ifm-background-color);
+  color: var(--ifm-font-color-base);
+  cursor: pointer;
+}
+.kon-copy:hover { border-color: var(--ifm-color-primary); }
