@@ -15,6 +15,6 @@ wheels/
 # Project specific
 examples/
 
-# Docusaurus site (docs/)
+# Docusaurus site (website/docs-site/)
 node_modules/
-docs/.docusaurus/
+website/docs-site/.docusaurus/

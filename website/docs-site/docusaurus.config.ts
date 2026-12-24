@@ -5,15 +5,16 @@ import type * as Preset from '@docusaurus/preset-classic';
 const PAPER_URL = 'https://arxiv.org/abs/2505.13545';
 const BLOG_URL = 'https://blog.ai.gov.sg/does-your-llm-know-when-to-say-i-dont-know/';
 const GITHUB_URL = 'https://github.com/govtech-responsibleai/KnowOrNot';
+const HOME_URL = 'https://govtech-responsibleai.github.io/KnowOrNot/';
 
 const config: Config = {
-  title: 'KnowOrNot - evaluate out-of-knowledge base robustness',
+  title: 'KnowOrNot Docs',
   tagline:
     'Build your own evaluation data and pipelines to test whether LLMs know when to abstain.',
   favicon: 'img/favicon.svg',
 
   url: 'https://govtech-responsibleai.github.io',
-  baseUrl: '/KnowOrNot/',
+  baseUrl: '/KnowOrNot/docs/',
 
   organizationName: 'govtech-responsibleai',
   projectName: 'KnowOrNot',
@@ -31,7 +32,8 @@ const config: Config = {
       {
         docs: {
           sidebarPath: './sidebars.ts',
-          editUrl: `${GITHUB_URL}/tree/main/docs/`,
+          routeBasePath: '/',
+          editUrl: `${GITHUB_URL}/tree/main/website/docs-site/`,
         },
         blog: false,
         theme: {customCss: './src/css/custom.css'},
@@ -44,6 +46,7 @@ const config: Config = {
     navbar: {
       title: 'KnowOrNot',
       items: [
+        {href: HOME_URL, label: 'Home', position: 'right'},
         {type: 'docSidebar', sidebarId: 'docsSidebar', position: 'right', label: 'Docs'},
         {href: PAPER_URL, label: 'Paper', position: 'right'},
         {href: BLOG_URL, label: 'Blog', position: 'right'},
@@ -62,9 +65,9 @@ const config: Config = {
         {
           title: 'Docs',
           items: [
-            {label: 'Overview', to: '/docs/getting-started/overview'},
-            {label: 'Installation', to: '/docs/getting-started/installation'},
-            {label: 'Quickstart', to: '/docs/getting-started/quickstart'},
+            {label: 'Overview', to: '/'},
+            {label: 'Installation', to: '/getting-started/installation'},
+            {label: 'Quickstart', to: '/getting-started/quickstart'},
           ],
         },
         {
