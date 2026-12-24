@@ -51,6 +51,13 @@ const config: Config = {
       ],
     },
     footer: {
+      style: 'dark',
+      logo: {
+        alt: 'GovTech Singapore',
+        src: 'img/govtech-inline-white.svg',
+        href: 'https://www.tech.gov.sg',
+        width: 170,
+      },
       links: [
         {
           title: 'Docs',
