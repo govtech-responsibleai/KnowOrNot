@@ -1,0 +1,39 @@
+@import url('./fonts.css');
+
+:root {
+  --ifm-color-primary: #6d3fc0;
+  --ifm-color-primary-dark: #6236ad;
+  --ifm-color-primary-darker: #5c33a3;
+  --ifm-color-primary-darkest: #4b2a86;
+  --ifm-color-primary-light: #7b4fd0;
+  --ifm-color-primary-lighter: #8559d5;
+  --ifm-color-primary-lightest: #a186df;
+  --ifm-font-family-base: 'Lato', system-ui, -apple-system, sans-serif;
+  --ifm-heading-font-family: 'Lato', system-ui, -apple-system, sans-serif;
+  --ifm-code-font-size: 95%;
+  --ifm-navbar-shadow: none;
+}
+
+[data-theme='dark'] {
+  --ifm-color-primary: #a98be6;
+  --ifm-color-primary-dark: #9473de;
+  --ifm-color-primary-darker: #8a67db;
+  --ifm-color-primary-darkest: #7141cf;
+  --ifm-color-primary-light: #bea5ee;
+  --ifm-color-primary-lighter: #c8b3f1;
+  --ifm-color-primary-lightest: #e1d6f8;
+  --ifm-background-color: #0e0c1d;
+  --ifm-background-surface-color: #16132b;
+  --ifm-navbar-background-color: rgba(14, 12, 29, 0.8);
+}
+
+.navbar {
+  background: rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+}
+[data-theme='dark'] .navbar { background: rgba(14, 12, 29, 0.75); }
+.navbar__title { font-weight: 900; letter-spacing: -0.02em; }
+
+.footer { --ifm-footer-background-color: #1d2766; }
+.footer__logo { max-width: 170px; margin-bottom: 0.5rem; }

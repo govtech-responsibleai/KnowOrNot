@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use KnowOrNot in your work, please cite our paper."
+title: "Know Or Not: a library for evaluating out-of-knowledge base robustness"
+type: software
+authors:
+  - family-names: Foo
+    given-names: Jessica
+  - family-names: Prasad
+    given-names: Pradyumna Shyama
+  - family-names: Khoo
+    given-names: Shaun
+repository-code: "https://github.com/govtech-responsibleai/KnowOrNot"
+license: CC-BY-4.0
+preferred-citation:
+  type: article
+  title: "Know Or Not: a library for evaluating out-of-knowledge base robustness"
+  authors:
+    - family-names: Foo
+      given-names: Jessica
+    - family-names: Prasad
+      given-names: Pradyumna Shyama
+    - family-names: Khoo
+      given-names: Shaun
+  year: 2025
+  url: "https://arxiv.org/abs/2505.13545"
+  notes: "arXiv:2505.13545. Accepted at the AAAI 2026 Workshop on Assessing and Improving Reliability of Foundation Models in the Real World (AIR-FM)."
