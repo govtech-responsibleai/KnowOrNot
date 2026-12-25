@@ -1,10 +1,10 @@
 # KnowOrNot
 
 <p align="center">
-  <a href="https://arxiv.org/abs/2505.13545">Paper</a> ·
-  <a href="https://blog.ai.gov.sg/does-your-llm-know-when-to-say-i-dont-know/">Blog</a> ·
-  <a href="https://github.com/govtech-responsibleai/KnowOrNot">GitHub</a> ·
-  <a href="https://govtech-responsibleai.github.io/KnowOrNot/docs/">Documentation</a>
+  <a href="https://arxiv.org/abs/2505.13545"><img alt="Paper" src="https://img.shields.io/badge/Paper-b31b1b?style=for-the-badge&logo=arxiv&logoColor=white"></a>
+  <a href="https://blog.ai.gov.sg/does-your-llm-know-when-to-say-i-dont-know/"><img alt="Blog" src="https://img.shields.io/badge/Blog-1d2766?style=for-the-badge"></a>
+  <a href="https://govtech-responsibleai.github.io/KnowOrNot/"><img alt="Website" src="https://img.shields.io/badge/Website-ba2fa2?style=for-the-badge"></a>
+  <a href="https://govtech-responsibleai.github.io/KnowOrNot/docs/"><img alt="Docs" src="https://img.shields.io/badge/Docs-6d3fc0?style=for-the-badge"></a>
 </p>
 
 KnowOrNot is an open-source framework that enables users to develop their own customized evaluation data and pipelines for evaluating out-of-knowledge base robustness, i.e. whether large language models (LLMs) can properly recognize the boundaries of their knowledge and abstain from answering when they don't know the answer.
@@ -48,7 +48,7 @@ uv run python example/quickstart_pipeline.py
 
 ![Flow](assets/images/flow.png)
 
-Refer to [the quickstart](website/docs-site/docs/getting-started/quickstart.md) for more information and [quickstart_pipeline.py](example/quickstart_pipeline.py) for an end-to-end example flow.
+Refer to [the quickstart](https://govtech-responsibleai.github.io/KnowOrNot/docs/quickstart/) for more information and [quickstart_pipeline.py](example/quickstart_pipeline.py) for an end-to-end example flow.
 
 ## Key Features
 
