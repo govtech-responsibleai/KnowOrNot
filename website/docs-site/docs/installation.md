@@ -1,7 +1,6 @@
 ---
 id: installation
 title: Installation
-sidebar_position: 2
 ---
 
 1. Download the source code and enter the created source directory.

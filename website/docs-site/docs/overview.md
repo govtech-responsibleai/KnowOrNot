@@ -2,7 +2,6 @@
 id: overview
 slug: /
 title: Overview
-sidebar_position: 1
 ---
 
 KnowOrNot is an open-source framework for building your own evaluation data and pipelines to test **out-of-knowledge base (OOKB) robustness**: whether a large language model can recognise the boundary of its knowledge and abstain when it does not know the answer.
@@ -41,4 +40,6 @@ It is described in the paper [Know Or Not: a library for evaluating out-of-knowl
 
 ## Next steps
 
-Follow the [installation steps](./installation.md), then work through the [quickstart](./quickstart.md).
+1. [Install KnowOrNot](./installation.md).
+2. Run the sample pipeline in the [quickstart](./quickstart.md).
+3. Use the guides to adapt it: [LLM clients](./guides/llm-clients.md), [questions and experiments](./guides/questions-and-experiments.md), [evaluation](./guides/evaluation.md) and [human validation](./guides/human-validation.md).
