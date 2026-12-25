@@ -3,35 +3,36 @@ id: installation
 title: Installation
 ---
 
-1. Download the source code and enter the created source directory.
+KnowOrNot is installed from source.
+
+## Requirements
+
+Python 3.10 or later.
+
+## Install from source
+
+1. Clone the repository.
 
    ```bash
-   git clone git@github.com:govtech-responsibleai/KnowOrNot.git
+   git clone https://github.com/govtech-responsibleai/KnowOrNot.git
    cd KnowOrNot
    ```
 
-2. Create and activate a virtual environment, then install uv.
+2. Create a virtual environment and install the library.
 
    ```bash
    python3 -m venv .venv
    source .venv/bin/activate
    pip install uv
-   ```
-
-3. Install the library.
-
-   ```bash
    uv pip install .
    ```
 
-4. Set up environment variables in a `.env` file. The sample script `example/quickstart_pipeline.py` calls `add_litellm()`, so it reads `LITELLM_DEFAULT_MODEL`, `LITELLM_API_KEY` and `LITELLM_DEFAULT_EMBEDDING_MODEL`, plus `LITELLM_API_BASE` if you use your own gateway. Refer to `.env.example` for these and for the variables of the deprecated provider-specific methods.
-
-   Any `LITELLM_*` variable you set applies to every `add_litellm()` call that does not pass that argument, so leave `LITELLM_API_BASE` unset when you call a provider directly.
-
-5. Run a sample evaluation pipeline.
+3. Check that it worked.
 
    ```bash
-   uv run python example/quickstart_pipeline.py
+   python -c "from knowornot import KnowOrNot; print('ok')"
    ```
 
-Continue with the [quickstart](./quickstart.md) for a step-by-step walkthrough.
+## Next
+
+Set your model and API key in a `.env` file (see [Environment variables](./reference/environment-variables.md)), then run the [quickstart](./quickstart.md).

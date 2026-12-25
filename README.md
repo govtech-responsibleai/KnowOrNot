@@ -20,7 +20,7 @@ KnowOrNot is an open-source framework that enables users to develop their own cu
 
 1. Download the source code and enter the created source directory.
 ```bash
-git clone git@github.com:govtech-responsibleai/KnowOrNot.git
+git clone https://github.com/govtech-responsibleai/KnowOrNot.git
 cd KnowOrNot
 ```
 
