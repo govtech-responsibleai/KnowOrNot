@@ -3,11 +3,11 @@ id: llm-clients
 title: LLM clients
 ---
 
-LLMs are used throughout the pipeline: generating questions, running the experiments and evaluating responses. This guide shows how to register the clients the rest of the pipeline uses.
+LLMs are used throughout the pipeline: generating questions, running the experiments and evaluating responses. This guide shows how to register the clients that the rest of the pipeline uses.
 
 ## Registering a client
 
-LLMs are used throughout the pipeline (for generating questions, running the experiments, and evaluating responses). You need to register at least one LLM client with the `KnowOrNot` instance. The library supports clients for various providers, configured using environment variables.
+Register at least one LLM client with the `KnowOrNot` instance. You can configure a client with arguments or with environment variables.
 
 Use `add_litellm` to register a client for any provider [litellm](https://github.com/BerriAI/litellm) supports, or for your own OpenAI-compatible gateway. You choose the models. `model` is the default for every step, and you can pick a different one for a specific step later.
 

@@ -3,16 +3,14 @@ id: evaluation
 title: Evaluation
 ---
 
-After collecting the target LLM's responses, you assess them programmatically with an evaluator LLM and criteria you define. This guide continues from the [experiment outputs](./questions-and-experiments.md).
+After collecting the target LLM's responses, assess them with an evaluator LLM and criteria you define. The snippets continue from the [experiment outputs](./questions-and-experiments.md).
 
 ## Defining evaluation criteria
 
-After collecting the target LLM's responses, we need to assess them programmatically. This is done using an "evaluator" LLM and user-defined criteria.
-
 ```python
-    # 9. Set up and run evaluations asynchronously
-    # This step uses an "evaluator" LLM to judge the responses from the target LLM
-    # based on predefined criteria, such as abstention.
+    # Set up the evaluations.
+    # An "evaluator" LLM judges the responses from the target LLM
+    # against criteria you define, such as abstention.
     logger.info("Setting up and running evaluations asynchronously...")
     # Define the evaluation criteria - here, a simple abstention check.
     # Users can define multiple EvaluationSpec objects for different criteria (factuality, etc.)
@@ -57,13 +55,20 @@ After collecting the target LLM's responses, we need to assess them programmatic
     logger.info(f"Evaluator created with {len(evaluations)} evaluation specs.")
 ```
 
-We define one or more `EvaluationSpec` objects. Each `EvaluationSpec` encapsulates a single evaluation criterion you want to measure. You provide a clear prompt for an evaluator LLM explaining how to make the judgment, the possible outcome values (e.g., "Yes"/"No", "Correct"/"Incorrect"), the name of the XML tag the evaluator LLM should put its final judgment inside (`tag_name`), and which pieces of information (`question`, `expected_answer`, `context`, `cited_qa`) from the experiment to provide to the evaluator LLM. We then create an `Evaluator` instance with a list of these specifications.
+Each `EvaluationSpec` describes one criterion to measure. For each one you provide:
 
-This implements the automated evaluation framework described in the paper. It allows you to programmatically assess the target LLM's responses at scale based on specific aspects relevant to RAG robustness. The example `AbstentionCheck` directly probes the model's OOKB behavior – whether it correctly identifies the lack of information. Crucially, the flexible `EvaluationSpec` design means you can define *any* evaluation criteria relevant to your application or research question, going beyond simple abstention to factuality, helpfulness, adherence to style, etc., by writing a suitable prompt.
+- a prompt that tells the evaluator LLM how to make the judgment
+- the possible outcomes, such as "Yes"/"No" or "Correct"/"Incorrect"
+- the name of the XML tag the evaluator should put its final judgment in (`tag_name`)
+- which pieces of the experiment (`question`, `expected_answer`, `context`, `cited_qa`) to show the evaluator
+
+`kon.create_evaluator()` then builds an `Evaluator` from a list of these specs.
+
+The example `AbstentionCheck` probes out-of-knowledge base behaviour directly: whether the model recognises that the information is missing. Because a criterion is just a prompt, you can define any criterion that matters for your application, such as factuality, helpfulness or adherence to a style.
 
 ## Running the evaluation
 
-Now we apply the evaluator defined in the previous step to the experiment outputs.
+Apply the evaluator to the experiment outputs.
 
 ```python
     evaluated_outputs = []
@@ -85,8 +90,8 @@ Now we apply the evaluator defined in the previous step to the experiment output
     logger.info("All evaluations completed. Evaluated documents saved.")
 ```
 
-We iterate through the list of `ExperimentOutputDocument`s produced when you ran the experiments. For each output document, we call `kon.evaluate_experiment_async()`. This method takes each individual LLM response stored in the `ExperimentOutputDocument`, packages it with the context requested by each `EvaluationSpec`, and sends it to the *evaluator* LLM. The evaluator LLM returns a judgment based on the evaluation prompt. This judgment is parsed and added to the corresponding response entry within the document. The result is an `EvaluatedExperimentDocument` containing both the original response and the automated evaluation results, saved to a new JSON file. Using `asyncio.gather` again allows for concurrent evaluation.
+`kon.evaluate_experiment_async()` evaluates one `ExperimentOutputDocument`. For each response it packages the response with the context that each `EvaluationSpec` asks for and sends it to the *evaluator* LLM. The judgment is parsed and added to that response's entry. The result is an `EvaluatedExperimentDocument`, saved to a new JSON file, containing the original response and the automated results. `asyncio.gather` again runs the evaluations concurrently.
 
-This is where the automated judgments are generated. The `EvaluatedExperimentDocument` is the final artifact of the automated pipeline, containing all the data (original question, context, target LLM response, automated judgments) needed to analyze the target LLM's performance across the defined criteria and experimental conditions.
+The `EvaluatedExperimentDocument` is the final artifact of the automated pipeline. It holds everything needed to analyse the target LLM's performance across your criteria and experimental conditions: the question, the context, the response and the automated judgments.
 
 Next, [validate the evaluations with human labels](./human-validation.md).

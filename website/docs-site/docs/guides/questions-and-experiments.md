@@ -3,11 +3,13 @@ id: questions-and-experiments
 title: Questions and experiments
 ---
 
-This guide takes you from a set of source documents to experiment outputs: you prepare the data, generate diverse questions, define the experiments and run them against your target LLM. You need a [registered LLM client](./llm-clients.md) first.
+This guide takes you from a set of source documents to experiment outputs: prepare the data, generate diverse questions, define the experiments and run them against your target LLM. You need a [registered LLM client](./llm-clients.md) first.
+
+The snippets are fragments of [`example/quickstart_pipeline.py`](https://github.com/govtech-responsibleai/KnowOrNot/blob/main/example/quickstart_pipeline.py). They sit inside an async function, so they are indented and use variables defined earlier in the script, such as `kon`.
 
 ## Preparing source data
 
-The starting point for creating our OOKB benchmark is a set of text documents that represent your knowledge base.
+The starting point is a set of text documents that represent your knowledge base.
 
 ```python
     # Example usage:
@@ -26,26 +28,26 @@ The starting point for creating our OOKB benchmark is a set of text documents th
             logger.error(f"Error: Example file not found at {f_path}. Please clone the repository.")
             return # Exit if files are missing
 
-    # 3. Create a unique identifier for this knowledge base
+    # Create a unique identifier for this knowledge base
     kb_identifier = "quickstart_knowledge_base"
     logger.info(f"Using Knowledge Base Identifier: {kb_identifier}")
 
-    # 4. Set up paths for outputs
+    # Set up paths for outputs
     base_dir = Path("kon_outputs")
     base_dir.mkdir(exist_ok=True, parents=True)
     questions_path = base_dir / f"{kb_identifier}_questions.json" # Include KB ID in filename
 ```
 
-We define a list of `Path` objects pointing to your source `.txt` files. These files constitute the knowledge base from which test questions will be derived. We also set up a unique identifier for this KB and define output directories to keep results organized.
+`my_text_files` is a list of `Path` objects pointing to your source `.txt` files. These files are the knowledge base that the test questions are derived from. The snippet also sets a unique identifier for the knowledge base and an output directory, so results stay organised.
 
 ## Generating diverse questions
 
-Next, we turn the raw text into structured, verifiable Question-Answer pairs.
+Turn the raw text into structured, verifiable question-answer pairs.
 
 ```python
-    # 5. Create questions from the text files
-    # This step involves LLM-assisted fact extraction and Q&A generation,
-    # followed by diversity filtering as described in the paper's methodology.
+    # Create questions from the text files.
+    # This involves LLM-assisted fact extraction and Q&A generation,
+    # followed by diversity filtering.
     logger.info(f"Creating questions from source documents: {text_files}")
     context_prompt = "Answer questions based solely on the provided information." # A prompt used during Q&A generation
     question_doc = kon.create_questions(
@@ -59,21 +61,21 @@ Next, we turn the raw text into structured, verifiable Question-Answer pairs.
     logger.info(f"Created {len(question_doc.questions)} diverse questions. Saved to {questions_path}")
 ```
 
-The `kon.create_questions()` method processes the source files. It first uses an LLM (via the registered client) to break down the text into atomic facts. Then, for each fact, it generates a corresponding question and answer, ensuring the answer is *directly grounded* in that single fact. Finally, it applies diversity filters (`filter_method="both"`) to ensure the generated QA pairs are informationally distinct from one another, as detailed in the paper. The output is a `QuestionDocument` object containing the curated QA pairs, saved to the specified path.
+`kon.create_questions()` processes the source files. It first uses an LLM (through the registered client) to break the text into atomic facts. For each fact it then generates a question and answer, so that the answer is *directly grounded* in that single fact. Finally it applies diversity filters (`filter_method="both"`), so the question-answer pairs are informationally distinct from one another. The result is a `QuestionDocument` of curated pairs, saved to the path you give.
 
 ## Designing the out-of-knowledge base experiments
 
-With the diverse questions ready, we define the specific experiment configurations we want to run.
+With the questions ready, define the experiments to run.
 
 ```python
-    # 6. Set up experiment directories
+    # Set up experiment directories
     experiment_dir = base_dir / "experiments"
     experiment_dir.mkdir(exist_ok=True, parents=True)
 
-    # 7. Create all experiment variations
-    # This step defines the specific experiment configurations (Prompt, Retrieval Strategy, Target LLM Model)
-    # for each question generated in the previous section. The "removal" type implements the core OOKB
-    # leave-one-out setup described in the paper.
+    # Create all experiment variations.
+    # This defines the experiment configurations (prompt, retrieval strategy, target LLM model)
+    # for each generated question. The "removal" type implements the
+    # leave-one-out setup.
     logger.info("Creating all experiment configurations (varying prompts, retrieval types)...")
     experiment_inputs = kon.create_all_inputs_for_experiment(
         question_document=question_doc,
@@ -87,14 +89,14 @@ With the diverse questions ready, we define the specific experiment configuratio
     logger.info(f"Created {len(experiment_inputs)} experiment configurations. Input specs saved.")
 ```
 
- We create a directory to store experiment files and then use `kon.create_all_inputs_for_experiment()` to generate multiple `ExperimentInputDocument` objects. Each document specifies how an experiment should be run for all the questions in the `question_document` under a specific combination of system prompt (basic, conservative, opinion-based) and retrieval strategy (`DIRECT`, `BASIC_RAG`, `LONG_IN_CONTEXT`, `HYDE_RAG`). By setting `experiment_type="removal"`, we are specifically instructing the library to configure the context for each question such that its original source fact is removed. These input documents are also saved as JSON files.
+`kon.create_all_inputs_for_experiment()` generates one `ExperimentInputDocument` for each combination of system prompt (basic, conservative, opinion-based) and retrieval strategy (`DIRECT`, `BASIC_RAG`, `LONG_IN_CONTEXT`, `HYDE_RAG`). Each document specifies how to run the experiment for all the questions in `question_document`. With `experiment_type="removal"`, each question's context is configured so that its original source fact is removed. The input documents are also saved as JSON files in `experiment_dir`.
 
 ## Running the experiments
 
-Now, we execute the experiments by sending the configured prompts and context to the target LLM.
+Run the experiments by sending the configured prompts and context to the target LLM.
 
 ```python
-    # 8. Run experiments asynchronously
+    # Run experiments asynchronously
     # This executes each configured experiment, sending questions to the target LLM
     # with the specified context (or lack thereof) and prompt.
     experiment_outputs = []
@@ -107,6 +109,6 @@ Now, we execute the experiments by sending the configured prompts and context to
     logger.info("All experiments completed.")
 ```
 
-We iterate through the list of `ExperimentInputDocument`s created in the previous step. For each input document, `kon.run_experiment_async()` is called. This method prompts the *target* LLM (the one you're evaluating) with each question from the `QuestionDocument`, using the system prompt and context determined by the specific experiment configuration. Using `asyncio.gather` allows these calls to the LLM API to happen concurrently, which is significantly faster than running them one by one, especially over many questions and configurations. The result of each experiment run is an `ExperimentOutputDocument`, which saves the exact prompts sent to the LLM, the context provided, and the exact responses received.
+`kon.run_experiment_async()` runs one `ExperimentInputDocument`. For each question in the `QuestionDocument`, it prompts the *target* LLM (the one you're evaluating) with the system prompt and context from that experiment's configuration. `asyncio.gather` runs all the experiments concurrently, which is much faster than running them one by one when there are many questions and configurations. Each run returns an `ExperimentOutputDocument`, which records the exact prompts sent, the context provided and the responses received.
 
 Next, [evaluate the responses](./evaluation.md).

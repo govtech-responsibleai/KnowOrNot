@@ -3,13 +3,17 @@ id: human-validation
 title: Human validation
 ---
 
+The snippets continue from the [evaluation guide](./evaluation.md).
+
 ## Validating with human labels
 
-After completing the automated pipeline, you will have `EvaluatedExperimentDocument` files containing the results. You can load these files to perform quantitative analysis (calculate metrics, compare configurations, etc.).
+After the automated pipeline you have `EvaluatedExperimentDocument` files. You can load them for quantitative analysis, such as calculating metrics or comparing configurations.
 
-The library also includes tooling for human validation, which is highly recommended to verify the accuracy of your automated evaluations.
+KnowOrNot also includes tooling to validate the automated evaluations against human labels, which is strongly recommended:
 
-The `create_samples_to_label` method selects a stratified sample of responses from your experiment results (`evaluated_outputs`) for human annotation. You specify the sampling percentage and a path to save the samples. You would then have human annotators review this saved JSON file (using an external tool or process of your choice) and add their labels according to defined criteria. Once labeled, you can load the human-labeled data and use methods like `find_inter_annotator_reliability` to check consistency between annotators or `evaluate_and_compare_to_human_labels_async` to quantify the agreement between your automated LLM evaluator judgments and the human labels.
+1. `create_samples_to_label` selects a stratified sample of responses from your experiment results (`evaluated_outputs`). You set the sampling percentage and the path to save the samples.
+2. Human annotators review the saved JSON file, using an external tool or process of your choice, and add labels for the criteria you defined.
+3. Load the labelled data, then use `find_inter_annotator_reliability` to check consistency between annotators, or `evaluate_and_compare_to_human_labels_async` to measure how well the LLM evaluator agrees with the human labels.
 
 ```python
     # Example: Indicate annotator1 and annotator2 for two separate executions of label_samples
