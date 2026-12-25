@@ -2,14 +2,25 @@ import type {SidebarsConfig} from '@docusaurus/plugin-content-docs';
 
 const sidebars: SidebarsConfig = {
   docsSidebar: [
+    'overview',
+    'installation',
+    'quickstart',
     {
       type: 'category',
-      label: 'Getting Started',
+      label: 'Guides',
+      collapsed: false,
       items: [
-        'getting-started/overview',
-        'getting-started/installation',
-        'getting-started/quickstart',
+        'guides/llm-clients',
+        'guides/questions-and-experiments',
+        'guides/evaluation',
+        'guides/human-validation',
       ],
+    },
+    {
+      type: 'category',
+      label: 'Reference',
+      collapsed: false,
+      items: ['reference/environment-variables'],
     },
   ],
 };

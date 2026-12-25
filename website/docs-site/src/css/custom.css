@@ -35,5 +35,3 @@
 [data-theme='dark'] .navbar { background: rgba(14, 12, 29, 0.75); }
 .navbar__title { font-weight: 900; letter-spacing: -0.02em; }
 
-.footer { --ifm-footer-background-color: #1d2766; }
-.footer__logo { max-width: 170px; margin-bottom: 0.5rem; }

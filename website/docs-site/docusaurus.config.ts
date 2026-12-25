@@ -45,47 +45,12 @@ const config: Config = {
     colorMode: {defaultMode: 'light', respectPrefersColorScheme: true},
     navbar: {
       title: 'KnowOrNot',
+      logo: {alt: 'KnowOrNot', src: 'img/favicon.svg', href: HOME_URL, target: '_self'},
       items: [
-        {href: HOME_URL, label: 'Home', position: 'right'},
-        {type: 'docSidebar', sidebarId: 'docsSidebar', position: 'right', label: 'Docs'},
-        {href: PAPER_URL, label: 'Paper', position: 'right'},
-        {href: BLOG_URL, label: 'Blog', position: 'right'},
         {href: GITHUB_URL, label: 'GitHub', position: 'right'},
       ],
     },
     footer: {
-      style: 'dark',
-      logo: {
-        alt: 'GovTech Singapore',
-        src: 'img/govtech-inline-white.svg',
-        href: 'https://www.tech.gov.sg',
-        width: 170,
-      },
-      links: [
-        {
-          title: 'Docs',
-          items: [
-            {label: 'Overview', to: '/'},
-            {label: 'Installation', to: '/getting-started/installation'},
-            {label: 'Quickstart', to: '/getting-started/quickstart'},
-          ],
-        },
-        {
-          title: 'Project',
-          items: [
-            {label: 'Paper', href: PAPER_URL},
-            {label: 'Blog', href: BLOG_URL},
-            {label: 'GitHub', href: GITHUB_URL},
-          ],
-        },
-        {
-          title: 'More like this',
-          items: [
-            {label: 'GovTech Responsible AI', href: 'https://github.com/govtech-responsibleai'},
-            {label: 'Kaleidoscope', href: 'https://govtech-responsibleai.github.io/kaleidoscope/'},
-          ],
-        },
-      ],
       copyright: 'Copyright GovTech AI Practice. Licensed under CC BY 4.0.',
     },
     prism: {
